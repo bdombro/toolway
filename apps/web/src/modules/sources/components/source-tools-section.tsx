@@ -57,11 +57,11 @@ const formatSchemaType = (schema: Record<string, unknown>): string => {
   return "any";
 };
 
-/** Summarizes properties without replacing the original schema. */
-const extractParams = (inputSchema: Record<string, unknown>): SchemaParam[] => {
-  const properties = inputSchema.properties;
+/** Summarizes schema properties without replacing the original schema. */
+const extractParams = (schema: Record<string, unknown>): SchemaParam[] => {
+  const properties = schema.properties;
   if (!properties || typeof properties !== "object" || Array.isArray(properties)) return [];
-  const required = new Set(Array.isArray(inputSchema.required) ? inputSchema.required.map(String) : []);
+  const required = new Set(Array.isArray(schema.required) ? schema.required.map(String) : []);
   return Object.entries(properties).map(([name, raw]) => {
     const prop = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
     return {
@@ -76,16 +76,18 @@ const extractParams = (inputSchema: Record<string, unknown>): SchemaParam[] => {
 
 /** Inputs for an expandable tool card. */
 interface SourceToolCardProps {
-  /** Tool and public argument schema exposed by the connection. */
+  /** Tool and public input/output schemas exposed by the connection. */
   tool: SourceToolView;
 }
 
 function SourceToolCard({ tool }: SourceToolCardProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [showRaw, setShowRaw] = useState(false);
+  const [showInputSchema, setShowInputSchema] = useState(false);
+  const [showOutputSchema, setShowOutputSchema] = useState(false);
   const contentId = useId();
   const params = extractParams(tool.inputSchema);
+  const outputParams = tool.outputSchema ? extractParams(tool.outputSchema) : [];
   const description = tool.description.trim();
 
   return (
@@ -127,10 +129,10 @@ function SourceToolCard({ tool }: SourceToolCardProps) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowRaw((current) => !current)}
+                  onClick={() => setShowInputSchema((current) => !current)}
                   className="text-xs text-muted-foreground transition-colors duration-200 hover:text-foreground"
                 >
-                  {showRaw ? t("sources.toolsSection.hideSchema") : t("sources.toolsSection.showSchema")}
+                  {showInputSchema ? t("sources.toolsSection.hideSchema") : t("sources.toolsSection.showSchema")}
                 </button>
               </div>
 
@@ -155,12 +157,58 @@ function SourceToolCard({ tool }: SourceToolCardProps) {
                 </dl>
               )}
 
-              {showRaw && (
+              {showInputSchema && (
                 <pre className="max-h-64 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-[11px] text-foreground">
                   {JSON.stringify(tool.inputSchema, null, 2)}
                 </pre>
               )}
             </div>
+
+            {tool.outputSchema && (
+              <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {t("sources.toolsSection.output")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowOutputSchema((current) => !current)}
+                    className="text-xs text-muted-foreground transition-colors duration-200 hover:text-foreground"
+                  >
+                    {showOutputSchema
+                      ? t("sources.toolsSection.hideOutputSchema")
+                      : t("sources.toolsSection.showOutputSchema")}
+                  </button>
+                </div>
+
+                {outputParams.length > 0 && (
+                  <dl className="flex flex-col divide-y divide-border/50 rounded-lg bg-muted/40 px-3">
+                    {outputParams.map((param) => (
+                      <div key={param.name} className="flex flex-col gap-1 py-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <dt className="font-mono text-xs font-medium text-foreground">{param.name}</dt>
+                          <span className="font-mono text-[11px] text-muted-foreground">{param.type}</span>
+                          {param.required && (
+                            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+                              {t("sources.toolsSection.required")}
+                            </span>
+                          )}
+                        </div>
+                        {param.description && (
+                          <dd className="text-xs text-pretty text-muted-foreground">{param.description}</dd>
+                        )}
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                {showOutputSchema && (
+                  <pre className="max-h-64 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-[11px] text-foreground">
+                    {JSON.stringify(tool.outputSchema, null, 2)}
+                  </pre>
+                )}
+              </div>
+            )}
           </div>
         )}
       </AnimatedHeight>

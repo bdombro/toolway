@@ -95,6 +95,8 @@ export interface SourceToolView {
   description: string;
   /** JSON Schema for the tool arguments. */
   inputSchema: Record<string, unknown>;
+  /** JSON Schema for structured output, when the source declares one. */
+  outputSchema?: Record<string, unknown>;
 }
 
 export interface SourceMetaView {

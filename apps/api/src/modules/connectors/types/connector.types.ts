@@ -7,10 +7,17 @@ export type ToolArgs = Record<string, unknown>;
 export type ToolCall = (args: ToolArgs) => Promise<Result<unknown>>;
 
 export interface Tool {
+  /** Name on the source server. */
   name: string;
+  /** Normalized Toolway source name. */
   source: string;
+  /** Description supplied by the source. */
   description: string;
+  /** JSON Schema for tool arguments. */
   inputSchema: JsonSchema;
+  /** JSON Schema for structured output, when the source declares one. */
+  outputSchema?: JsonSchema;
+  /** Function that calls the upstream tool. */
   call: ToolCall;
 }
 

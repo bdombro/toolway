@@ -13,7 +13,7 @@
 | `push` | Sends local memories, skills and global instructions to the server |
 | `pull` | Writes the brief into agent instructions and skills into agent skill folders. `--agents a,b` limits targets; `--skills-dir <path>` writes skills to one folder |
 | `sync` | `push`, then `pull`. Takes `pull`'s flags |
-| `call <source.tool> [args]` | Calls a connector tool. Args as JSON (or `--yaml`) from the command line or stdin |
+| `call <source.tool> [args]` | Calls a connector tool. Args as JSON (or `--yaml`) from the command line or stdin. Curl equivalent in [http-api.md](http-api.md) |
 | `status` | Server, account and stored counts |
 | `doctor` | Checks each agent uses only Toolway for memory and skills, and reports the server version |
 | `open` | Opens the dashboard |

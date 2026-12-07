@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { SourceToolsView } from "@toolway/shared";
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import { PINNED_TRUNCATED } from "@/modules/context/constants/context.constants";
@@ -123,9 +124,23 @@ describe("search_tools", () => {
       name: string;
       description: string;
       inputSchema?: unknown;
+      outputSchema?: unknown;
     }[];
     expect(tools[0]).toMatchObject({ name: "remote.echo", description: "Echo the arguments back" });
     expect(tools[0]?.inputSchema).toBeDefined();
+    const structured = tools.find((tool) => tool.name === "remote.structured");
+    expect(structured?.outputSchema).toBeUndefined();
+    const structuredOnly = (
+      await callGateway("search_tools", { query: "structured content" })
+    ).json() as { name: string; outputSchema?: unknown }[];
+    expect(structuredOnly[0]).toMatchObject({
+      name: "remote.structured",
+      outputSchema: {
+        type: "object",
+        properties: { value: { type: "number" } },
+        required: ["value"],
+      },
+    });
   });
 
   test("truncates descriptions when many tools match", async () => {
@@ -142,6 +157,29 @@ describe("search_tools", () => {
     expect(tools.map((tool) => tool.name)).toEqual(["remote.echo", "remote.structured"]);
     const none = (await callGateway("search_tools", { query: "zzz-nothing" })).json();
     expect(none).toEqual([]);
+  });
+
+  test("returns upstream output schemas from REST tool discovery", async () => {
+    const search = await body<{ name: string; outputSchema?: Record<string, unknown> }[]>(
+      await call("/v1/tools?source=remote&schemas=true", { bearer: apiKey.key }),
+    );
+    expect(search.data.find((tool) => tool.name === "remote.structured")?.outputSchema).toEqual({
+      type: "object",
+      properties: { value: { type: "number" } },
+      required: ["value"],
+    });
+
+    const detail = await body<{ name: string; outputSchema?: Record<string, unknown> }>(
+      await call("/v1/tools/remote.structured", { bearer: apiKey.key }),
+    );
+    expect(detail.data.outputSchema).toEqual(search.data.find((tool) => tool.name === "remote.structured")?.outputSchema);
+
+    const source = await body<SourceToolsView>(
+      await call("/v1/sources/remote/tools", { bearer: apiKey.key }),
+    );
+    expect(source.data.tools.find((tool) => tool.name === "structured")?.outputSchema).toEqual(
+      detail.data.outputSchema,
+    );
   });
 });
 

@@ -17,7 +17,8 @@ export const activityCallsSchema = paginationSchema.extend({
 export const toolSearchSchema = z.object({
   query: z.string().trim().max(120).optional(),
   source: z.string().trim().optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
+  /** Max tools returned; omitted means every tool without a query, or 25 with one. */
+  limit: z.coerce.number().int().min(1).optional(),
   /** Include each tool's input schema; query string "true" or "false". */
   schemas: z
     .enum(["true", "false"])

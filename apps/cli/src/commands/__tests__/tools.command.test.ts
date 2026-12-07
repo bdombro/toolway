@@ -7,7 +7,8 @@ const home = mkdtempSync(join(tmpdir(), "toolway-tools-"));
 const cliEntry = join(import.meta.dir, "..", "..", "index.ts");
 
 const schema = { type: "object", properties: { doc: { type: "string" } } };
-const tool = { name: "gdocsmith.export", description: "Export a doc", inputSchema: schema };
+const outputSchema = { type: "object", properties: { url: { type: "string" } } };
+const tool = { name: "gdocsmith.export", description: "Export a doc", inputSchema: schema, outputSchema };
 
 let server: Bun.Server<undefined>;
 const requests: { path: string; search: URLSearchParams; auth: string | null }[] = [];
@@ -77,11 +78,12 @@ describe("tools command", () => {
     expect(requests.at(-1)?.search.has("schemas")).toBe(false);
   });
 
-  test("get prints the description and input schema", async () => {
+  test("get prints the description and schemas", async () => {
     const human = await runCli(["tools", "get", "gdocsmith.export"]);
     expect(human.exitCode).toBe(0);
     expect(human.stdout).toContain("description: Export a doc");
     expect(human.stdout).toContain(JSON.stringify(schema, null, 2));
+    expect(human.stdout).toContain(`outputSchema:\n${JSON.stringify(outputSchema, null, 2)}`);
 
     const json = await runCli(["tools", "get", "gdocsmith.export", "--json"]);
     expect(json.exitCode).toBe(0);

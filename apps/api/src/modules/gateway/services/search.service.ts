@@ -31,6 +31,7 @@ export const searchTools = async (
       name: `${tool.source}.${tool.name}`,
       description: detailed ? tool.description : tool.description.slice(0, SEARCH_PREVIEW_LENGTH),
       ...(detailed ? { inputSchema: tool.inputSchema } : {}),
+      ...(detailed && tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
     })),
   );
 };

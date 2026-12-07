@@ -255,6 +255,24 @@ describe("tool detail", () => {
     expect(data).toHaveLength(OPENAPI_BULK_COUNT);
     expect(data.every((tool) => tool.inputSchema !== undefined && tool.description.length > 160)).toBe(true);
   });
+
+  test("lists every tool when there is no query or limit", async () => {
+    const paths = Object.fromEntries(
+      Array.from({ length: 60 }, (_, index) => [`/item/${index}`, { get: { operationId: `item${index}` } }]),
+    );
+    upsertSource(shop.organizationId, {
+      name: "many",
+      config: {
+        kind: "openapi",
+        spec: JSON.stringify({ openapi: "3.0.0", info: { title: "many", version: "1" }, paths }),
+        baseUrl: "http://127.0.0.1:1",
+        headers: {},
+        query: {},
+      },
+    });
+    const { data } = await body<ToolDetail[]>(await call("/v1/tools?source=many", { cookie: shop.cookie }));
+    expect(data).toHaveLength(60);
+  });
 });
 
 describe("activity calls", () => {

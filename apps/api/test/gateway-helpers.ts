@@ -11,11 +11,21 @@ import {
 import { app } from "@/app";
 
 const objectSchema = { type: "object" as const, properties: {} };
+const structuredOutputSchema = {
+  type: "object" as const,
+  properties: { value: { type: "number" } },
+  required: ["value"],
+};
 
 const UPSTREAM_PAGES: Tool[][] = [
   [
     { name: "echo", description: "Echo the arguments back", inputSchema: objectSchema },
-    { name: "structured", description: "Return structured content", inputSchema: objectSchema },
+    {
+      name: "structured",
+      description: "Return structured content",
+      inputSchema: objectSchema,
+      outputSchema: structuredOutputSchema,
+    },
   ],
   [
     { name: "failing", description: "Always fails", inputSchema: objectSchema },

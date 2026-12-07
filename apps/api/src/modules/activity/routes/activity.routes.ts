@@ -30,5 +30,13 @@ export const toolsRoutes = new Hono<AppEnv>()
     const name = c.req.param("target");
     const tool = await findTool(c.var.organizationId, name);
     if (tool.error) return respond(c, tool);
-    return respond(c, ok({ name, description: tool.data.description, inputSchema: tool.data.inputSchema }));
+    return respond(
+      c,
+      ok({
+        name,
+        description: tool.data.description,
+        inputSchema: tool.data.inputSchema,
+        ...(tool.data.outputSchema ? { outputSchema: tool.data.outputSchema } : {}),
+      }),
+    );
   });

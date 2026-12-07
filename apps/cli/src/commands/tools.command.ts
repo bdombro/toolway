@@ -18,6 +18,8 @@ interface ToolView {
   description: string;
   /** JSON Schema for the tool's arguments; absent when the search result is shortened. */
   inputSchema?: unknown;
+  /** JSON Schema for structured output; absent when the source does not declare one. */
+  outputSchema?: unknown;
 }
 
 const parseFlags = (args: string[]) =>
@@ -76,6 +78,9 @@ const get: CommandRunner = async (args): Promise<Result<null>> => {
   }
   process.stdout.write(`${renderDetail({ name: tool.data.name, description: tool.data.description })}\n`);
   process.stdout.write(`inputSchema:\n${JSON.stringify(tool.data.inputSchema ?? {}, null, 2)}\n`);
+  if (tool.data.outputSchema) {
+    process.stdout.write(`outputSchema:\n${JSON.stringify(tool.data.outputSchema, null, 2)}\n`);
+  }
   return ok(null);
 };
 

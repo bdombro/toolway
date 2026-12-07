@@ -120,6 +120,7 @@ export const loadConnection = async (
               source,
               description: tool.description ?? "",
               inputSchema: tool.inputSchema,
+              outputSchema: tool.outputSchema,
               call: async (args) => {
                 const called = await attempt(
                   () =>

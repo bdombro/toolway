@@ -13,9 +13,14 @@ export interface SearchToolsInput {
 }
 
 export interface ToolSummary {
+  /** Gateway-qualified tool name. */
   name: string;
+  /** Source-provided description, shortened for large result sets. */
   description: string;
+  /** JSON Schema for arguments, when detailed results are requested. */
   inputSchema?: JsonSchema;
+  /** JSON Schema for structured output, when declared and returned with detailed results. */
+  outputSchema?: JsonSchema;
 }
 
 export interface ExecuteOutput {

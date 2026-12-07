@@ -1,13 +1,13 @@
 # MCP gateway
 
-Agents connect to one MCP endpoint, `<TOOLWAY_URL>/v1/mcp`, with `Authorization: Bearer tw_...`. They don't see each upstream connector as its own MCP server. They get a small fixed set of meta-tools for finding and calling connector tools, plus tools for memories and skills.
+Agents connect to one MCP endpoint, `<TOOLWAY_URL>/v1/mcp`, with `Authorization: Bearer tw_...`. They don't see each upstream connector as its own MCP server. They get a small fixed set of meta-tools for finding and calling connector tools, plus tools for memories and skills. Scripts can call the same tools without MCP; see [http-api.md](http-api.md).
 
 ## Tools
 
 | Tool | Inputs | What it does |
 | --- | --- | --- |
 | `list_connections` | none | Every connected source with status, tool count and its reconnect link. Config is redacted |
-| `search_tools` | `query?`, `source?`, `limit?` | Searches tools across connected sources. Default limit 25. Returns full input schemas when 10 or fewer match; an empty query lists everything |
+| `search_tools` | `query?`, `source?`, `limit?` | Searches tools across connected sources. Default limit 25. Returns full input schemas and any declared output schemas when 10 or fewer match; an empty query lists everything |
 | `call_tool` | `name`, `args?` | Calls one tool by full name, `source.tool` |
 | `execute` | `code` | Runs async JavaScript that chains tools. Only registered when `TOOLWAY_ENABLE_EXECUTE` is on (default on) |
 | `search_context` | `query`, `kind?`, `limit?` | Full-text search over memories and enabled skills. See [context-and-briefs.md](context-and-briefs.md) |

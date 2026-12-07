@@ -14,6 +14,7 @@ What Toolway does, one page per feature. Start with the gateway: everything else
 | [access.md](access.md) | Accounts, organizations, API keys |
 | [activity.md](activity.md) | What gets logged per tool call and what the overview shows |
 | [cli.md](cli.md) | Every `toolway` command and which agent files it touches |
+| [http-api.md](http-api.md) | Calling connector tools over plain REST with curl or scripts |
 
 ## Running it
 

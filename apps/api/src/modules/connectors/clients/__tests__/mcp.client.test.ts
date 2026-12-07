@@ -52,6 +52,11 @@ describe("connectMcpRemote", () => {
       "throws",
     ]);
     expect(connection.tools.find((tool) => tool.name === "throws")?.description).toBe("");
+    expect(connection.tools.find((tool) => tool.name === "structured")?.outputSchema).toEqual({
+      type: "object",
+      properties: { value: { type: "number" } },
+      required: ["value"],
+    });
     expect(connection.tools.every((tool) => tool.source === "upstream")).toBe(true);
     expect(upstream.seenHeaders.some((headers) => headers["x-upstream"] === "yes")).toBe(true);
   });

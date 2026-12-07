@@ -28,6 +28,9 @@
 
 - CLI keys created via `toolway login` are bound to the approving user and resolve user identity and organization role per request. Re-run `toolway login` to upgrade existing CLI keys.
 - Renamed `GET /v1/api-keys/:id/secret` to `GET /v1/api-keys/:id/reveal`.
+- Documented the REST tool routes (`/v1/tools`, `/v1/sources/:name/tools/:tool/call`) for scripts in `docs/features/http-api.md`.
+- `GET /v1/tools` and `toolway tools list` return every tool when there's no query, instead of stopping at 50. Searches default to 25 results, matching the gateway's `search_tools`, and `limit` has no maximum.
+- MCP tool `outputSchema` declarations now flow through `search_tools`, `/v1/tools`, source tool listings, `toolway tools get` and the source tool detail UI.
 - Added `GET /v1/tools/:target` for single-tool schema lookup and `?schemas=true` on tool search.
 
 ### Installation

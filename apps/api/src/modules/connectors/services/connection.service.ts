@@ -76,11 +76,12 @@ export const listSourceTools = async (key: SourceKey): Promise<Result<SourceTool
   return ok({
     meta: connection.meta ?? null,
     instructions: connection.instructions ?? null,
-    tools: connection.tools.map(({ name, source: sourceName, description, inputSchema }) => ({
+    tools: connection.tools.map(({ name, source: sourceName, description, inputSchema, outputSchema }) => ({
       name,
       fullName: `${sourceName}.${name}`,
       description,
       inputSchema,
+      ...(outputSchema ? { outputSchema } : {}),
     })),
   });
 };
