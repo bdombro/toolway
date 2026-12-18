@@ -10,8 +10,6 @@ process.env.TOOLWAY_ALLOW_SIGNUP = "true";
 process.env.TOOLWAY_GITHUB_LOGIN_CLIENT_ID = "test-github-client";
 process.env.TOOLWAY_GITHUB_LOGIN_CLIENT_SECRET = "test-github-secret";
 process.env.TOOLWAY_WEB_DIST = join(import.meta.dir, "fixtures/web");
-delete process.env.TOOLWAY_ENABLE_STDIO;
-delete process.env.TOOLWAY_ENABLE_EXECUTE;
 delete process.env.TOOLWAY_ALLOW_PRIVATE_URLS;
 delete process.env.TOOLWAY_REQUIRE_EXISTING_DB;
 

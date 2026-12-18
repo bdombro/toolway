@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { SourceToolsView } from "@toolway/shared";
 import { env } from "@/config/env";
@@ -18,7 +18,6 @@ import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } fro
 const mcpUpstream = startMcpUpstream();
 const openApiUpstream = startOpenApiUpstream();
 const previousAllowPrivate = env.TOOLWAY_ALLOW_PRIVATE_URLS;
-const previousEnableExecute = env.TOOLWAY_ENABLE_EXECUTE;
 
 let account: TestAccount;
 let apiKey: { id: string; key: string };
@@ -38,7 +37,6 @@ const callGateway = async (name: string, args: Record<string, unknown> = {}) => 
 
 beforeAll(async () => {
   env.TOOLWAY_ALLOW_PRIVATE_URLS = true;
-  env.TOOLWAY_ENABLE_EXECUTE = true;
   resetDatabase();
   account = await signUp("Gateway");
   apiKey = await createApiKey(account, "gateway");
@@ -53,14 +51,9 @@ beforeAll(async () => {
   gateway = await connectGateway(apiKey.key);
 });
 
-afterEach(() => {
-  env.TOOLWAY_ENABLE_EXECUTE = true;
-});
-
 afterAll(async () => {
   await gateway.close();
   env.TOOLWAY_ALLOW_PRIVATE_URLS = previousAllowPrivate;
-  env.TOOLWAY_ENABLE_EXECUTE = previousEnableExecute;
   mcpUpstream.server.stop(true);
   openApiUpstream.server.stop(true);
 });
@@ -89,16 +82,6 @@ describe("gateway route", () => {
     ]);
     expect(gateway.getInstructions()).toContain("Toolway aggregates every account");
     expect(gateway.getInstructions()).toContain("Write skills with write_skill");
-  });
-
-  test("hides execute when it is disabled", async () => {
-    env.TOOLWAY_ENABLE_EXECUTE = false;
-    const client = await connectGateway(apiKey.key);
-    const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name)).not.toContain("execute");
-    const result = await client.callTool({ name: "execute", arguments: { code: "return 1;" } });
-    expect(result.isError).toBe(true);
-    await client.close();
   });
 });
 

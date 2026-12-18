@@ -2,13 +2,7 @@ import { Loading03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps, ReactNode } from "react";
-import type { SoundName } from "@/lib/sound";
 import { cn } from "@/lib/utils";
-
-const cueOf = (cue: SoundName | false | undefined, variant: string | null | undefined) => {
-  if (cue !== undefined) return cue || undefined;
-  return variant === "ghost" || variant === "link" ? undefined : "tap";
-};
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-[13px] font-medium transition-[color,background-color,box-shadow,filter,scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)] outline-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -34,10 +28,12 @@ const buttonVariants = cva(
 );
 
 interface ButtonProps extends ComponentProps<"button">, VariantProps<typeof buttonVariants> {
+  /** Shows the button's busy state and blocks interaction. */
   loading?: boolean;
+  /** Visible label while a normal action is pending. */
   loadingText?: ReactNode;
+  /** Alternate pending label for slow actions. */
   slowText?: ReactNode;
-  cue?: SoundName | false;
 }
 
 export function Button({
@@ -47,7 +43,6 @@ export function Button({
   loading = false,
   loadingText,
   slowText,
-  cue,
   disabled,
   children,
   ...props
@@ -55,7 +50,6 @@ export function Button({
   return (
     <button
       data-slot="button"
-      data-sound={cueOf(cue, variant)}
       data-loading={loading || undefined}
       aria-busy={loading || undefined}
       disabled={loading || disabled}

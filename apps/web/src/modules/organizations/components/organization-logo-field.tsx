@@ -57,7 +57,6 @@ export function OrganizationLogoField({ organization, editable }: OrganizationLo
       {editable && (
         <div className="flex flex-wrap items-center gap-2">
           <label
-            data-sound="tap"
             aria-disabled={disabled || undefined}
             className={cn(
               buttonVariants({ variant: "glass", size: "sm" }),

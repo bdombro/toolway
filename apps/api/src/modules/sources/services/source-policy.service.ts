@@ -1,6 +1,5 @@
 import { fail, ok, type Result, type SourceConfig } from "@toolway/shared";
 import { env } from "@/config/env";
-import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import { resolvesToPrivateAddress } from "@/modules/sources/utils/private-address";
 
 const urlsOf = (config: SourceConfig) => {
@@ -10,19 +9,7 @@ const urlsOf = (config: SourceConfig) => {
   return [];
 };
 
-export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor): Promise<Result<null>> => {
-  if (config.kind === "stdio") {
-    if (!env.TOOLWAY_ENABLE_STDIO) {
-      return fail("FORBIDDEN", "Local command connections are turned off on this server (TOOLWAY_ENABLE_STDIO).");
-    }
-    const isRoleRestrictedSession = actor.authMethod !== "api_key";
-    if (isRoleRestrictedSession && actor.role !== "owner" && actor.role !== "admin") {
-      return fail(
-        "FORBIDDEN",
-        "Only an owner or admin signed in or using a user-bound CLI key can create a local command connection.",
-      );
-    }
-  }
+export const checkSourcePolicy = async (config: SourceConfig): Promise<Result<null>> => {
   for (const raw of urlsOf(config)) {
     const url = URL.parse(raw);
     if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) {

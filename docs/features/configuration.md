@@ -13,8 +13,6 @@ Server settings come from environment variables. The launchd service from `just 
 | `TOOLWAY_REQUIRE_EXISTING_DB` | `false` | Refuse to start instead of creating an empty database. Guards against a wrong data path |
 | `TOOLWAY_ALLOW_SIGNUP` | `false` | Allow new accounts after the first. See [access.md](access.md) |
 | `TOOLWAY_SETUP_TOKEN` | random per start | Fixed token (16+ chars) for the first-account setup link |
-| `TOOLWAY_ENABLE_EXECUTE` | `true` | Expose the `execute` tool. See [mcp-gateway.md](mcp-gateway.md) |
-| `TOOLWAY_ENABLE_STDIO` | `true` | Allow local command connectors, which run programs on the server |
 | `TOOLWAY_ALLOW_PRIVATE_URLS` | `true` | Allow connectors that resolve to localhost or LAN addresses |
 | `TOOLWAY_RATE_LIMIT_PER_MINUTE` | `240` | Requests per API key per minute |
 | `TOOLWAY_GOOGLE_CLIENT_ID` | unset | Your Google OAuth client ID for Google connectors |

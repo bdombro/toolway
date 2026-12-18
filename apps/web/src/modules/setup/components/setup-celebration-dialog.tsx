@@ -3,7 +3,6 @@ import { LogoMark } from "@/components/brand/logo-mark";
 import { PixelConfetti } from "@/components/ui/display/pixel-confetti";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { useT } from "@/lib/i18n";
-import { cue } from "@/lib/sound";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { useSetupProgress } from "@/modules/setup/hooks/use-setup-progress";
 import { SetupDone } from "./setup-done";
@@ -12,10 +11,6 @@ interface SetupCelebrationDialogProps {
   /** Organization whose completed setup is celebrated. */
   organizationId: string;
 }
-
-const playCelebration = (node: HTMLDivElement | null) => {
-  if (node) cue("success");
-};
 
 export function SetupCelebrationDialog({ organizationId }: SetupCelebrationDialogProps) {
   const t = useT();
@@ -33,7 +28,7 @@ export function SetupCelebrationDialog({ organizationId }: SetupCelebrationDialo
   return (
     <div>
       {open && (
-        <div ref={playCelebration}>
+        <div>
           <PixelConfetti />
         </div>
       )}

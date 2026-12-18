@@ -11,7 +11,6 @@ import {
   skillWriteSchema,
 } from "@toolway/shared";
 import { z } from "zod";
-import { env } from "@/config/env";
 import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constants";
 import { recordToolCall } from "@/modules/activity/repositories/activity.repository";
 import { findTool } from "@/modules/connectors/services/connection.service";
@@ -87,13 +86,11 @@ export const createGatewayServer = (caller: GatewayCaller) => {
     },
   );
 
-  if (env.TOOLWAY_ENABLE_EXECUTE) {
-    server.registerTool(
-      "execute",
-      { description: TOOL_DESCRIPTIONS.execute, inputSchema: { code: z.string() } },
-      async ({ code }) => toToolResponse(await runCode(caller, code)),
-    );
-  }
+  server.registerTool(
+    "execute",
+    { description: TOOL_DESCRIPTIONS.execute, inputSchema: { code: z.string() } },
+    async ({ code }) => toToolResponse(await runCode(caller, code)),
+  );
 
   server.registerTool(
     "search_context",

@@ -38,8 +38,6 @@ export const errorMessages = defineMessages(
       keyBeforeVault: "Essa chave foi criada antes do cofre e não pode ser recuperada.",
       noFreeCode: "Não consegui gerar um código livre. Tente de novo.",
       updateForbidden: "Só donos e admins podem atualizar o Toolway.",
-      stdioDisabled: "Conexões por comando local estão desligadas neste servidor (TOOLWAY_ENABLE_STDIO).",
-      stdioForbidden: "Só owner ou admin, logado no painel ou com chave de CLI do usuário, cria essa conexão local.",
       profileInvalid: "Nome ou foto inválidos. A foto precisa ser uma imagem de até 400 KB.",
     },
     validation: {
@@ -92,9 +90,6 @@ export const errorMessages = defineMessages(
       keyBeforeVault: "This key was created before the vault and can't be recovered.",
       noFreeCode: "Couldn't generate a free code. Try again.",
       updateForbidden: "Only owners and admins can update Toolway.",
-      stdioDisabled: "Local command connections are turned off on this server (TOOLWAY_ENABLE_STDIO).",
-      stdioForbidden:
-        "Only an owner or admin signed in to the panel or using a user-bound CLI key can create this local connection.",
       profileInvalid: "Invalid name or photo. The photo must be an image of at most 400 KB.",
     },
     validation: {

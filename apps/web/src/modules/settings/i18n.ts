@@ -27,10 +27,6 @@ export const settingsMessages = defineMessages(
     },
     preferences: {
       title: "Preferências",
-      sounds: "Sons",
-      soundsDescription: "Pequenos sons ao clicar e ao receber avisos.",
-      soundsOff: "Desligar sons",
-      soundsOn: "Ligar sons",
       theme: "Tema",
       themes: { system: "Sistema", light: "Claro", dark: "Escuro" },
       language: "Idioma",
@@ -146,10 +142,6 @@ export const settingsMessages = defineMessages(
     },
     preferences: {
       title: "Preferences",
-      sounds: "Sounds",
-      soundsDescription: "Small sounds on clicks and notifications.",
-      soundsOff: "Turn sounds off",
-      soundsOn: "Turn sounds on",
       theme: "Theme",
       themes: { system: "System", light: "Light", dark: "Dark" },
       language: "Language",

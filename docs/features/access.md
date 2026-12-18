@@ -12,7 +12,7 @@ Sign-in is email and password. GitHub sign-in shows up when `TOOLWAY_GITHUB_LOGI
 
 ## Organizations
 
-Each account gets a personal organization on first sign-in. From `/settings/organization` you can create more, switch the active one, rename, and delete (owner only). Roles are owner, admin and member. Admin or owner matters mainly for creating [local command connectors](connectors.md).
+Each account gets a personal organization on first sign-in. From `/settings/organization` you can create more, switch the active one, rename, and delete (owner only). Roles are owner, admin and member. Roles currently govern organization administration.
 
 ## API keys
 
@@ -33,7 +33,7 @@ Keys are stored encrypted with `TOOLWAY_SECRET`, so the dashboard can reveal a k
 | Page | What's there |
 | --- | --- |
 | `/settings/profile` | Name |
-| `/settings/preferences` | Theme, language, sound |
+| `/settings/preferences` | Theme and language |
 | `/settings/organization` | Organizations above |
 | `/settings/server` | Server URL and MCP endpoint |
 | `/settings/about` | Version |

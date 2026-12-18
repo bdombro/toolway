@@ -38,7 +38,6 @@ export function Switch({
       )}
 
       <SwitchPrimitive.Root
-        data-sound="toggle"
         id={id}
         checked={checked}
         onCheckedChange={onCheckedChange}

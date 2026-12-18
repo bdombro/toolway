@@ -9,9 +9,9 @@ A connector (called a source in the API) is one upstream account whose tools the
 | Remote MCP (`mcp`) | `url`, optional `headers` | Bearer header, or OAuth sign-in through the dashboard |
 | OpenAPI (`openapi`) | `spec` (URL or document), optional `baseUrl`, `headers`, `query` | Static headers or query params |
 | Google (`google`) | `services`: any of `calendar`, `docs`, `sheets`, `slides`, `drive`, `gmail`, `forms`, `meet` | Google OAuth |
-| Local command (`stdio`) | `command`, `args`, `env` | Whatever the command does. On by default; turn off with `TOOLWAY_ENABLE_STDIO=false` |
+| Local command (`stdio`) | `command`, `args`, `env` | Whatever the command does |
 
-Local command sources run on the server, not on the agent's machine. Any authenticated key can manage one within its own organization. Browser sessions and user-bound CLI keys must belong to an owner or admin.
+Local command sources run on the server, not on the agent's machine. Any authenticated caller can manage them within its own organization.
 
 ## Adding one
 

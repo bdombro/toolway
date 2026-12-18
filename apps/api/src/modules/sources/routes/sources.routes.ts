@@ -29,8 +29,6 @@ import { respond } from "@/shared/http";
 import type { AppEnv } from "@/shared/types/app.types";
 import { validate } from "@/shared/validator";
 
-const actorOf = ({ authMethod, role }: AppEnv["Variables"]) => ({ authMethod, role });
-
 export const sourcesRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
   .get("/", validate("query", listSourcesSchema), (c) => {
@@ -38,11 +36,11 @@ export const sourcesRoutes = new Hono<AppEnv>()
     return respond(c, views.error || c.var.authMethod !== "api_key" ? views : ok(views.data.map(redactView)));
   })
   .post("/", validate("json", createSourceSchema), async (c) =>
-    respond(c, await createSource(c.var.organizationId, c.req.valid("json"), actorOf(c.var)), 201),
+    respond(c, await createSource(c.var.organizationId, c.req.valid("json")), 201),
   )
   .get("/summary", (c) => respond(c, summarizeSources(c.var.organizationId)))
   .post("/import", validate("json", importSourcesSchema), async (c) =>
-    respond(c, await importSources(c.var.organizationId, c.req.valid("json"), actorOf(c.var))),
+    respond(c, await importSources(c.var.organizationId, c.req.valid("json"))),
   )
   .post("/detect-auth", validate("json", detectSourceAuthSchema), async (c) =>
     respond(c, await detectSourceAuth(c.req.valid("json").url)),
@@ -71,7 +69,6 @@ export const sourcesRoutes = new Hono<AppEnv>()
       await updateSource(
         { organizationId: c.var.organizationId, name: c.req.param("name") },
         c.req.valid("json"),
-        actorOf(c.var),
       ),
     ),
   )
@@ -84,7 +81,6 @@ export const sourcesRoutes = new Hono<AppEnv>()
       await addSourceAccount(
         { organizationId: c.var.organizationId, name: c.req.param("name") },
         c.req.valid("json").name,
-        actorOf(c.var),
       ),
       201,
     ),

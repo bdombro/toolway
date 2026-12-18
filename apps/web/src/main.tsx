@@ -5,7 +5,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/lib/i18n/locale";
 import { queryClient } from "@/lib/query-client";
-import { startSound } from "@/lib/sound";
 import { routeTree } from "@/routeTree.gen";
 import "slot-text/style.css";
 import "@/styles.css";
@@ -22,8 +21,6 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
-
-startSound();
 
 const root = document.getElementById("root");
 if (root) {

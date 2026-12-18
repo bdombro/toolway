@@ -4,12 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { cue } from "@/lib/sound";
 import { cn } from "@/lib/utils";
-
-const playOpenCue = (node: HTMLDivElement | null) => {
-  if (node) cue("open");
-};
 
 interface DialogProps {
   open: boolean;
@@ -52,13 +47,7 @@ export function Dialog({
   const t = useT();
 
   return (
-    <DialogPrimitive.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) cue("close");
-        onOpenChange(next);
-      }}
-    >
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
 
       <AnimatePresence>
@@ -77,7 +66,6 @@ export function Dialog({
 
             <DialogPrimitive.Content asChild onOpenAutoFocus={onOpenAutoFocus}>
               <motion.div
-                ref={playOpenCue}
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={onKeyDown}
                 initial={{ opacity: 0, y: 14, scale: 0.97 }}

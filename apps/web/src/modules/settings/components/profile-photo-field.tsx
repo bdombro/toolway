@@ -70,7 +70,6 @@ export function ProfilePhotoField({ user }: ProfilePhotoFieldProps) {
       </motion.div>
       <div className="flex flex-wrap items-center gap-2">
         <label
-          data-sound="tap"
           aria-disabled={update.isPending || undefined}
           className={cn(
             buttonVariants({ variant: "glass", size: "sm" }),

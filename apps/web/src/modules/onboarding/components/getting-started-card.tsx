@@ -68,7 +68,6 @@ export function GettingStartedCard({ organizationId, onNavigate }: GettingStarte
                   <Link
                     to="/setup"
                     onClick={onNavigate}
-                    data-sound="tap"
                     className={buttonVariants({ size: "sm", className: "flex-1 gap-1.5" })}
                   >
                     <HugeiconsIcon icon={ArrowRight02Icon} size={15} strokeWidth={1.8} />

@@ -123,47 +123,27 @@ describe("create and read", () => {
 });
 
 describe("policy", () => {
-  test("refuses stdio sources while the flag is off", async () => {
-    const restore = withEnv("TOOLWAY_ENABLE_STDIO", false);
-    try {
-      const response = await create("cmd", { kind: "stdio", command: "echo" });
-      expect(response.status).toBe(403);
-    } finally {
-      restore();
-    }
-  });
-
-  test("lets organization agent keys create stdio sources when the flag is on", async () => {
-    const restore = withEnv("TOOLWAY_ENABLE_STDIO", true);
-    try {
-      const response = await create(
-        "agent_cmd",
-        { kind: "stdio", command: "toolway-command-that-does-not-exist" },
-        { bearer: apiKey },
-      );
-      expect(response.status).toBe(201);
-      expect((await body<SourceView>(response)).data.status).toBe("error");
-    } finally {
-      restore();
-    }
+  test("lets organization agent keys create stdio sources", async () => {
+    const response = await create(
+      "agent_cmd",
+      { kind: "stdio", command: "toolway-command-that-does-not-exist" },
+      { bearer: apiKey },
+    );
+    expect(response.status).toBe(201);
+    expect((await body<SourceView>(response)).data.status).toBe("error");
   });
 
   test("lets the owner create a stdio source and redacts its env for api keys", async () => {
-    const restore = withEnv("TOOLWAY_ENABLE_STDIO", true);
-    try {
-      const response = await create("cmd_local", {
-        kind: "stdio",
-        command: "toolway-command-that-does-not-exist",
-        env: { SECRET: "value" },
-      });
-      expect(response.status).toBe(201);
-      const { data } = await body<SourceView>(response);
-      expect(data.status).toBe("error");
-      const redacted = await body<SourceView>(await call("/v1/sources/cmd_local", { bearer: apiKey }));
-      expect(redacted.data.config).toMatchObject({ env: { SECRET: "••••••" } });
-    } finally {
-      restore();
-    }
+    const response = await create("cmd_local", {
+      kind: "stdio",
+      command: "toolway-command-that-does-not-exist",
+      env: { SECRET: "value" },
+    });
+    expect(response.status).toBe(201);
+    const { data } = await body<SourceView>(response);
+    expect(data.status).toBe("error");
+    const redacted = await body<SourceView>(await call("/v1/sources/cmd_local", { bearer: apiKey }));
+    expect(redacted.data.config).toMatchObject({ env: { SECRET: "••••••" } });
   });
 
   test("refuses private urls when they are not allowed", async () => {
@@ -264,50 +244,45 @@ describe("update, test and remove", () => {
 });
 
 describe("import", () => {
-  test("imports sources with oauth tokens and skips the ones the policy refuses", async () => {
-    const restore = withEnv("TOOLWAY_ENABLE_STDIO", false);
-    try {
-      const response = await call("/v1/sources/import", {
-        method: "POST",
-        cookie: account.cookie,
-        json: {
-          sources: [
-            {
-              name: "imported_locked",
-              config: { kind: "mcp", url: locked.mcpUrl },
-              oauth: {
-                clientId: "client",
-                clientSecret: "secret",
-                accessToken: FAKE_ACCESS_TOKEN,
-                refreshToken: "refresh",
-                scope: "read",
-                expiresAt: Date.now() + 3_600_000,
-              },
+  test("imports sources with oauth tokens and local commands", async () => {
+    const response = await call("/v1/sources/import", {
+      method: "POST",
+      cookie: account.cookie,
+      json: {
+        sources: [
+          {
+            name: "imported_locked",
+            config: { kind: "mcp", url: locked.mcpUrl },
+            oauth: {
+              clientId: "client",
+              clientSecret: "secret",
+              accessToken: FAKE_ACCESS_TOKEN,
+              refreshToken: "refresh",
+              scope: "read",
+              expiresAt: Date.now() + 3_600_000,
             },
-            {
-              name: "imported_expired",
-              config: { kind: "mcp", url: locked.mcpUrl },
-              oauth: { clientId: "client", refreshToken: "refresh", expiresAt: 1 },
-            },
-            { name: "imported_cmd", config: { kind: "stdio", command: "echo" } },
-          ],
-        },
-      });
-      const { data } = await body<ImportView>(response);
-      expect(data.imported).toEqual(["imported_locked", "imported_expired"]);
-      expect(data.connected).toEqual(["imported_locked"]);
-      expect(data.skipped.map((item) => item.name)).toEqual(["imported_cmd"]);
-      const stored = findSource({ organizationId: account.organizationId, name: "imported_locked" });
-      expect(stored.data?.oauth).toMatchObject({
-        imported: true,
-        client: { client_id: "client", client_secret: "secret" },
-        tokens: { access_token: FAKE_ACCESS_TOKEN, refresh_token: "refresh", scope: "read" },
-      });
-      const expired = findSource({ organizationId: account.organizationId, name: "imported_expired" });
-      expect(expired.data?.status).toBe("needs_auth");
-    } finally {
-      restore();
-    }
+          },
+          {
+            name: "imported_expired",
+            config: { kind: "mcp", url: locked.mcpUrl },
+            oauth: { clientId: "client", refreshToken: "refresh", expiresAt: 1 },
+          },
+          { name: "imported_cmd", config: { kind: "stdio", command: "echo" } },
+        ],
+      },
+    });
+    const { data } = await body<ImportView>(response);
+    expect(data.imported).toEqual(["imported_locked", "imported_expired", "imported_cmd"]);
+    expect(data.connected).toEqual(["imported_locked"]);
+    expect(data.skipped).toEqual([]);
+    const stored = findSource({ organizationId: account.organizationId, name: "imported_locked" });
+    expect(stored.data?.oauth).toMatchObject({
+      imported: true,
+      client: { client_id: "client", client_secret: "secret" },
+      tokens: { access_token: FAKE_ACCESS_TOKEN, refresh_token: "refresh", scope: "read" },
+    });
+    const expired = findSource({ organizationId: account.organizationId, name: "imported_expired" });
+    expect(expired.data?.status).toBe("needs_auth");
   });
 
   test("imports from a client config file", async () => {
@@ -585,12 +560,11 @@ describe("secrets for keys and partial updates", () => {
 
   test("user keys see real headers and env while agent keys see them hidden", async () => {
     await create("keyed_mcp", { kind: "mcp", url: open.mcpUrl, headers: { "x-token": "secret" } });
-    const restore = withEnv("TOOLWAY_ENABLE_STDIO", true);
-    try {
-      await create("keyed_cmd", { kind: "stdio", command: "toolway-command-that-does-not-exist", env: { SECRET: "v" } });
-    } finally {
-      restore();
-    }
+    await create("keyed_cmd", {
+      kind: "stdio",
+      command: "toolway-command-that-does-not-exist",
+      env: { SECRET: "v" },
+    });
     const asUser = await body<SourceView[]>(await call("/v1/sources", { bearer: userKey }));
     expect(asUser.data.find((view) => view.name === "keyed_mcp")?.config).toMatchObject({
       headers: { "x-token": "secret" },
@@ -612,12 +586,7 @@ describe("secrets for keys and partial updates", () => {
     const response = await patch("keyed_mcp", { config: { url: open.mcpUrl } });
     expect(response.status).toBe(200);
     expect(stored("keyed_mcp")).toMatchObject({ kind: "mcp", url: open.mcpUrl, headers: { "x-token": "secret" } });
-    const restore = withEnv("TOOLWAY_ENABLE_STDIO", true);
-    try {
-      expect((await patch("keyed_cmd", { config: { args: ["--help"] } })).status).toBe(200);
-    } finally {
-      restore();
-    }
+    expect((await patch("keyed_cmd", { config: { args: ["--help"] } })).status).toBe(200);
     expect(stored("keyed_cmd")).toMatchObject({ args: ["--help"], env: { SECRET: "v" } });
   });
 

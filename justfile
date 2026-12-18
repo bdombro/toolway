@@ -32,6 +32,10 @@ install-service: install-bin
 open:
   toolway open
 
+# Bump version, update CHANGELOG.md, commit, tag, and push
+release *ARGS:
+  bun scripts/release.ts {{ARGS}}
+
 # Restart the launchd service
 restart:
   launchctl kickstart -k "gui/$(id -u)/{{service_label}}"

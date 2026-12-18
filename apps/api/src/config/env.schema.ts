@@ -32,10 +32,6 @@ const rawServerEnvSchema = z.object({
   TOOLWAY_REQUIRE_EXISTING_DB: flag,
   /** Allow sign-ups after the initial account is created. */
   TOOLWAY_ALLOW_SIGNUP: flag,
-  /** Expose the gateway's JavaScript execution tool. */
-  TOOLWAY_ENABLE_EXECUTE: flagOn,
-  /** Permit connections that launch a local command. */
-  TOOLWAY_ENABLE_STDIO: flagOn,
   /** Permit connections to private network addresses. */
   TOOLWAY_ALLOW_PRIVATE_URLS: flagOn,
   /** Token for initial account creation; generated if omitted. */

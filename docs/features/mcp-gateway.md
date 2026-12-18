@@ -9,12 +9,12 @@ Agents connect to one MCP endpoint, `<TOOLWAY_URL>/v1/mcp`, with `Authorization:
 | `list_connections` | none | Every connected source with status, tool count and its reconnect link. Config is redacted |
 | `search_tools` | `query?`, `source?`, `limit?` | Searches tools across connected sources. Default limit 25. Returns full input schemas and any declared output schemas when 10 or fewer match; an empty query lists everything |
 | `call_tool` | `name`, `args?` | Calls one tool by full name, `source.tool` |
-| `execute` | `code` | Runs async JavaScript that chains tools. Only registered when `TOOLWAY_ENABLE_EXECUTE` is on (default on) |
+| `execute` | `code` | Runs async JavaScript that chains tools |
 | `search_context` | `query`, `kind?`, `limit?` | Full-text search over memories and enabled skills. See [context-and-briefs.md](context-and-briefs.md) |
 | `read_memory`, `write_memory`, `import_memory` | | See [memories.md](memories.md) |
 | `read_skill`, `read_skill_file`, `write_skill`, `write_skill_file` | | See [skills.md](skills.md) |
 
-Every tool except `execute` is always registered. There's no switch to hide the memory or skill tools.
+All gateway tools are always registered.
 
 ## Tool names
 
@@ -44,8 +44,6 @@ return issues.data.length;
 | Logs | 1,000,000 chars |
 
 Arguments and return values must be JSON. A promise that never resolves fails as stalled rather than hanging the call.
-
-Turn it off with `TOOLWAY_ENABLE_EXECUTE=false`. Agents then only get `call_tool`, one call per round trip.
 
 ## Gotchas
 

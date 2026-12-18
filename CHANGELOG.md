@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
 - Renamed mcp-thisway to Toolway and moved project identity to `bdombro/toolway`.
 - Removed the hosted Runelay OAuth broker and port 3118 listener. OAuth connects directly to providers, with an optional `callbackPath`.
 - Dashboard assets are built and served from the self-hosted application.
@@ -10,8 +12,10 @@
 - The launchd service runs under zsh, so stdio connections get the `PATH` from `~/.zshenv`.
 - The server's `TOOLWAY_URL` is optional and defaults to `http://localhost:<PORT>`, so changing `PORT` alone keeps links and OAuth callbacks in sync. `bun run dev` trusts the Vite origin without changing it.
 - The CLI reads the server address only from `TOOLWAY_URL` (default `http://localhost:4312`). `login` and `setup` no longer take a URL, discover servers or save the URL.
-- `TOOLWAY_ENABLE_STDIO` and `TOOLWAY_ALLOW_PRIVATE_URLS` now default to `true`.
-- Organization-scoped agent keys can now create, import, and edit local command sources when `TOOLWAY_ENABLE_STDIO=true`.
+- `TOOLWAY_ALLOW_PRIVATE_URLS` now defaults to `true`.
+- The MCP `execute` tool and local command sources are always enabled; their former enable flags were removed.
+- Organization-scoped agent keys can now create, import, and edit local command sources.
+- Removed all dashboard sound effects and the sound preference.
 - `TOOLWAY_DATA` now defaults to `~/.local/share/toolway` instead of `apps/api/data`, and the CLI stores `config.json`, `state.json`, and `archive/` there instead of `~/.config/toolway/` and `~/.toolway/`.
 
 ### First release since FORKING

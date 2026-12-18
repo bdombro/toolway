@@ -15,12 +15,7 @@ export const catalogRoutes = new Hono<AppEnv>()
     const { id, token, services, name } = c.req.valid("json");
     return respond(
       c,
-      await installCatalogItem(
-        c.var.organizationId,
-        id,
-        { authMethod: c.var.authMethod, role: c.var.role },
-        { token, services, name },
-      ),
+      await installCatalogItem(c.var.organizationId, id, { token, services, name }),
       201,
     );
   });

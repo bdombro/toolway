@@ -19,7 +19,7 @@ if (organization.error || !organization.data)
   throw new Error(organization.error?.message ?? "Organization not created");
 
 for (const source of SEED_SOURCES) {
-  const created = await createSource(organization.data, source, { authMethod: "session", role: "owner" });
+  const created = await createSource(organization.data, source);
   console.log(`${source.name}: ${created.error ? created.error.message : created.data.status}`);
 }
 

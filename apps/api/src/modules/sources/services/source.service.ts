@@ -31,7 +31,6 @@ import {
 } from "@/modules/sources/repositories/source.repository";
 import { checkSourcePolicy } from "@/modules/sources/services/source-policy.service";
 import type { OAuthState, Source, SourceKey } from "@/modules/sources/types/source.types";
-import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import { HIDDEN } from "@/modules/sources/utils/redact-config";
 import { seal } from "@/shared/crypto";
 
@@ -143,7 +142,6 @@ const saveSourceConfig = (
 export const createSource = async (
   organizationId: string,
   input: CreateSourceInput,
-  actor: SourceActor,
   {
     createOnly,
   }: {
@@ -151,7 +149,7 @@ export const createSource = async (
     createOnly?: boolean;
   } = {},
 ): Promise<Result<SourceView>> => {
-  const allowed = await checkSourcePolicy(input.config, actor);
+  const allowed = await checkSourcePolicy(input.config);
   if (allowed.error) return allowed;
   const key = { organizationId, name: input.name };
   const saved = sourceTransaction(() => {
@@ -171,15 +169,11 @@ export const createSource = async (
   return findSourceView(key);
 };
 
-export const addSourceAccount = async (
-  key: SourceKey,
-  name: string,
-  actor: SourceActor,
-): Promise<Result<SourceView>> => {
+export const addSourceAccount = async (key: SourceKey, name: string): Promise<Result<SourceView>> => {
   const view = findSourceView(key);
   if (view.error) return view;
   const { config, auth, oauthClientId, status } = view.data;
-  if (config.kind === "google") return createSource(key.organizationId, { name, config }, actor, { createOnly: true });
+  if (config.kind === "google") return createSource(key.organizationId, { name, config }, { createOnly: true });
   if (
     config.kind !== "mcp" ||
     Object.keys(config.headers).length !== 0 ||
@@ -189,7 +183,7 @@ export const addSourceAccount = async (
 
   const source = findSource(key);
   if (source.error) return source;
-  return createSource(key.organizationId, { name, config, oauthClient: source.data.oauth.customClient }, actor, {
+  return createSource(key.organizationId, { name, config, oauthClient: source.data.oauth.customClient }, {
     createOnly: true,
   });
 };
@@ -231,7 +225,6 @@ const mergeSourceConfig = (current: SourceConfig, patch: Record<string, unknown>
 export const updateSource = async (
   key: SourceKey,
   input: UpdateSourceInput,
-  actor: SourceActor,
 ): Promise<Result<SourceView>> => {
   let config: SourceConfig | undefined;
   if (input.config) {
@@ -239,7 +232,7 @@ export const updateSource = async (
     if (current.error) return current;
     const merged = mergeSourceConfig(current.data.config, input.config);
     if (merged.error) return merged;
-    const allowed = await checkSourcePolicy(merged.data, actor);
+    const allowed = await checkSourcePolicy(merged.data);
     if (allowed.error) return allowed;
     config = merged.data;
   }
@@ -309,15 +302,11 @@ const oauthStateFromImport = (oauth: ImportedOAuthInput, now = Date.now()): OAut
   };
 };
 
-export const importSources = async (
-  organizationId: string,
-  input: ImportSourcesInput,
-  actor: SourceActor,
-): Promise<Result<ImportView>> => {
+export const importSources = async (organizationId: string, input: ImportSourcesInput): Promise<Result<ImportView>> => {
   const parsed: Result<ImportSourceInput[]> =
     "config" in input ? parseClientConfig(input.config, {}) : ok(input.sources);
   if (parsed.error) return parsed;
-  const checks = await Promise.all(parsed.data.map((source) => checkSourcePolicy(source.config, actor)));
+  const checks = await Promise.all(parsed.data.map((source) => checkSourcePolicy(source.config)));
   const permitted = parsed.data.filter((_, index) => !checks[index]?.error);
   const alreadyConnected = new Set(
     permitted

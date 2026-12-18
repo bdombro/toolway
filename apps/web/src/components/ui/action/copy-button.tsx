@@ -1,7 +1,6 @@
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { cue } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 import { IconAction } from "./icon-action";
 
@@ -18,7 +17,6 @@ export function CopyButton({ value, label }: CopyButtonProps) {
   const copy = async () => {
     await navigator.clipboard.writeText(value);
     setCopied(true);
-    cue("success");
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1600);
   };
@@ -28,7 +26,6 @@ export function CopyButton({ value, label }: CopyButtonProps) {
       icon={copied ? Tick02Icon : Copy01Icon}
       label={copied ? t("common.actions.copied") : (label ?? t("common.actions.copy"))}
       onClick={copy}
-      cue={false}
       className={cn(copied && "text-success not-disabled:hover:text-success")}
     />
   );

@@ -3,7 +3,6 @@ import { CATALOG } from "@/modules/catalog/constants/catalog.constants";
 import type { CatalogEntry, CatalogInstallOptions } from "@/modules/catalog/types/catalog.types";
 import { listInstalledByUrlHash } from "@/modules/sources/repositories/source.repository";
 import { createSource } from "@/modules/sources/services/source.service";
-import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import { hashUrl } from "@/modules/sources/utils/url-hash";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -51,12 +50,11 @@ const configOf = (item: CatalogEntry, { token, services }: CatalogInstallOptions
 export const installCatalogItem = async (
   organizationId: string,
   id: string,
-  actor: SourceActor,
   options: CatalogInstallOptions = {},
 ): Promise<Result<SourceView>> => {
   const item = CATALOG.flatMap((section) => section.items).find((candidate) => candidate.id === id);
   if (!item) return fail("CATALOG_ITEM_NOT_FOUND");
-  return createSource(organizationId, { name: options.name ?? item.id, config: configOf(item, options) }, actor, {
+  return createSource(organizationId, { name: options.name ?? item.id, config: configOf(item, options) }, {
     createOnly: options.name !== undefined,
   });
 };
