@@ -11,6 +11,7 @@
 - The server's `TOOLWAY_URL` is optional and defaults to `http://localhost:<PORT>`, so changing `PORT` alone keeps links and OAuth callbacks in sync. `bun run dev` trusts the Vite origin without changing it.
 - The CLI reads the server address only from `TOOLWAY_URL` (default `http://localhost:4312`). `login` and `setup` no longer take a URL, discover servers or save the URL.
 - `TOOLWAY_ENABLE_STDIO` and `TOOLWAY_ALLOW_PRIVATE_URLS` now default to `true`.
+- Organization-scoped agent keys can now create, import, and edit local command sources when `TOOLWAY_ENABLE_STDIO=true`.
 - `TOOLWAY_DATA` now defaults to `~/.local/share/toolway` instead of `apps/api/data`, and the CLI stores `config.json`, `state.json`, and `archive/` there instead of `~/.config/toolway/` and `~/.toolway/`.
 
 ### First release since FORKING
@@ -21,6 +22,7 @@
 
 - The welcome banner and compact command headers use the Toolway identity.
 - Added `toolway <noun> <verb>` commands for `tools`, `sources`, `activity`, `memories`, `skills`, `catalog`, `context`, `keys`, and `orgs`.
+- Added `toolway service start|stop|restart|status` for the installed macOS launchd service.
 - `toolway sources add` replaces the standalone `import` command, and `toolway skills install` replaces `skills add`. Command aliases were removed.
 - `--json` output now prints only the data payload on success and `{"error":{"code","message"}}` on failure (dropping `ok` wrappers), exiting `0` on success, `1` on errors, and `2` on usage errors.
 

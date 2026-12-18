@@ -15,9 +15,12 @@ export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor
     if (!env.TOOLWAY_ENABLE_STDIO) {
       return fail("FORBIDDEN", "Local command connections are turned off on this server (TOOLWAY_ENABLE_STDIO).");
     }
-    const isUser = actor.authMethod === "session" || actor.authMethod === "user_key";
-    if (!isUser || (actor.role !== "owner" && actor.role !== "admin")) {
-      return fail("FORBIDDEN", "Only an owner or admin (signed in or using a CLI key) can create a local command connection.");
+    const isRoleRestrictedSession = actor.authMethod !== "api_key";
+    if (isRoleRestrictedSession && actor.role !== "owner" && actor.role !== "admin") {
+      return fail(
+        "FORBIDDEN",
+        "Only an owner or admin signed in or using a user-bound CLI key can create a local command connection.",
+      );
     }
   }
   for (const raw of urlsOf(config)) {

@@ -89,7 +89,7 @@ The Just tasks install a macOS user service from this checkout. You'll need Bun,
 2. For a **new install only**, copy `.env.example` to `.env`. Set `TOOLWAY_SECRET` to a new random value (for example, generate one with `openssl rand -hex 32`).
 3. Run `just install`, then open the dashboard with `just open` if it didn't open automatically. Complete first-time account setup.
 
-Use `just update` after updating the source, `just stop` to stop the service, and `just start` to start it again. `just uninstall` removes the service and command links without removing your configuration or database.
+Use `just update` after updating the source. Once installed, `toolway service stop|start|restart|status` controls and checks the service. `just uninstall` removes the service and command links without removing your configuration or database.
 
 Toolway stores its database as `toolway.db` in `TOOLWAY_DATA`. Set `TOOLWAY_REQUIRE_EXISTING_DB=true` to prevent startup from creating a new database when the configured one is missing.
 

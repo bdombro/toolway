@@ -15,6 +15,7 @@ import { orgsCommand } from "@/commands/orgs.command";
 import { pullCommand } from "@/commands/pull.command";
 import { pushCommand } from "@/commands/push.command";
 import { setupCommand } from "@/commands/setup.command";
+import { serviceCommand } from "@/commands/service.command";
 import { skillsCommand } from "@/commands/skills.command";
 import { sourcesCommand } from "@/commands/sources.command";
 import { sponsorCommand } from "@/commands/sponsor.command";
@@ -39,6 +40,7 @@ export const PRIMARY_COMMANDS: Record<Exclude<GuideName, "help">, CommandRunner>
   doctor: doctorCommand,
   logout: logoutCommand,
   sponsor: sponsorCommand,
+  service: serviceCommand,
   tools: toolsCommand,
   sources: sourcesCommand,
   activity: activityCommand,

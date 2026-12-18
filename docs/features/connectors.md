@@ -11,7 +11,7 @@ A connector (called a source in the API) is one upstream account whose tools the
 | Google (`google`) | `services`: any of `calendar`, `docs`, `sheets`, `slides`, `drive`, `gmail`, `forms`, `meet` | Google OAuth |
 | Local command (`stdio`) | `command`, `args`, `env` | Whatever the command does. On by default; turn off with `TOOLWAY_ENABLE_STDIO=false` |
 
-Local command sources run on the server, not on the agent's machine. Only an owner or admin signed into the dashboard can create one; API keys can't.
+Local command sources run on the server, not on the agent's machine. Any authenticated key can manage one within its own organization. Browser sessions and user-bound CLI keys must belong to an owner or admin.
 
 ## Adding one
 

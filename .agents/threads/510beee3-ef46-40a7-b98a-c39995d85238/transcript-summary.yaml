@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=/Users/briandombrowski/dev/bdombro/ai-workflows/skills/aw-ctx/schemas/transcript-summary.schema.json
+schema: "/Users/briandombrowski/dev/bdombro/ai-workflows/skills/aw-ctx/schemas/transcript-summary.schema.json"
+schema_description: "Turn-by-turn native-session summary with optional imported continuation turns and source provenance."
+created_at: "2026-12-08T12:21:11Z"
+path_canonical: "/Users/briandombrowski/dev/bdombro/toolway/.agents/threads/510beee3-ef46-40a7-b98a-c39995d85238/transcript-summary.yaml"
+session:
+  id: "510beee3-ef46-40a7-b98a-c39995d85238"
+  title: "An agent just reported to me they see traces of runelay and"
+  harness: copilot-cli
+  started_at: "2026-12-07T13:44:29.605Z"
+  ended_at: "2026-12-08T12:21:06.501Z"
+  source: "/Users/briandombrowski/.copilot/session-state/510beee3-ef46-40a7-b98a-c39995d85238/events.jsonl"
+  workspace_roots:
+    - "/Users/briandombrowski/dev/bdombro/toolway"
+overview: "Goal: capture and assemble this transcript without changing source code. Outcome: the single worker summary part was validated and the thread transcript summary was assembled successfully. Open items: none."
+transcript:
+  - timestamp: "2026-12-07T13:45:03.726Z"
+    role: user
+    user: |
+      An agent just reported to me they see traces of runelay and i thought we erradicated those:
+
+      Ran terminal command: zsh -c 'rg -l "runelay" ~/.agents ~/.claude ~/.copilot ~/.config/opencode 2>/dev/null || true'
+
+      Ran terminal command: zsh -c 'rg -n "runelay" ~/.agents/AGENTS.md ~/.claude/CLAUDE.md ~/.config/opencode/opencode.json ~/.copilot/copilot-instructions.md 2>/dev/null | head -n 40'
+
+      Ran terminal command: zsh -c 'ls -la ~/.agents/AGENTS.md ~/.copilot/copilot-instructions.md ~/.claude/CLAUDE.md ~/.config/opencode/opencode.json'
+
+
+
+      **Task completed:**
+
+      It's still injected at the bottom of your global instruction files via a `<!-- runelay:start --> ... <!-- runelay:end -->` block (which is loaded into every prompt):
+
+      1. `AGENTS.md` (lines 165–261; last modified `Dec 7 03:05`, so whatever syncs that block into `AGENTS.md` is probably still emitting `runelay`) — and `~/.copilot/copilot-instructions.md` symlinks directly to it.
+      2. `CLAUDE.md` (lines 5–101, including `mcp__runelay__*` in `ToolSearch`).
+      3. `opencode.json` (still defines the `"runelay"` MCP server key).
+
+      I didn't touch any of those files.
+    assistant_summary: "The user reported that Runelay traces remained injected in global agent instruction and MCP configuration files. The assistant traced active state and generators: searches and file views confirmed Runelay blocks in AGENTS.md and CLAUDE.md, an MCP entry and bearer token in OpenCode config, marker files under agent skills, additional instruction blocks and MCP registrations for Codex and Gemini, and Cursor tool approvals. Launchd and cron searches found no re-injection service. The assistant determined the pragmatic cleanup scope was to remove active integration state while preserving historical backups. It also checked the old Runelay database and service, found the exposed keys were not live because port 4312 belonged to the Toolway service and the old database had no API-key rows, and removed the four instruction blocks, MCP registrations, Cursor approvals, and 19 skill markers. A targeted scan reported no active Runelay markers or registrations, and JSON/TOML syntax validation passed. The transcript also records assistant actions and outcomes at 2026-12-07T13:45:16.440Z, 13:45:33.384Z, 13:45:45.597Z, 13:45:56.584Z, 13:46:11.597Z, 13:46:26.849Z, 13:46:39.778Z, 13:46:59.992Z, 13:47:15.722Z, 13:47:25.990Z, 13:47:55.583Z, 13:48:09.067Z, and 13:48:34.262Z, covering inspection, scope selection, key/database checks, cleanup, verification, and completion."
+  - timestamp: "2026-12-08T12:21:06.481Z"
+    role: user
+    user: "/aw-ctx capture"
+    assistant_summary: "The user issued the /aw-ctx capture command, requesting capture of this conversation chunk."

@@ -30,7 +30,7 @@ test("grouped help lists every registered command with its description", () => {
 
 test("help lists every noun group with its verbs", () => {
   const help = renderHelp();
-  const nouns = ["tools", "sources", "activity", "memories", "skills", "catalog", "context", "keys", "orgs"];
+  const nouns = ["tools", "sources", "activity", "memories", "skills", "catalog", "context", "keys", "orgs", "service"];
   const grouped: string[] = COMMAND_GROUPS.flatMap((group) => group.commands);
   for (const noun of nouns) {
     expect(grouped).toContain(noun);

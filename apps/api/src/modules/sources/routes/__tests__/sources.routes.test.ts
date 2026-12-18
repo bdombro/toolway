@@ -133,12 +133,16 @@ describe("policy", () => {
     }
   });
 
-  test("refuses stdio sources from api keys even with the flag on", async () => {
+  test("lets organization agent keys create stdio sources when the flag is on", async () => {
     const restore = withEnv("TOOLWAY_ENABLE_STDIO", true);
     try {
-      const response = await create("cmd", { kind: "stdio", command: "echo" }, { bearer: apiKey });
-      expect(response.status).toBe(403);
-      expect((await body(response)).error?.message).toContain("owner or admin");
+      const response = await create(
+        "agent_cmd",
+        { kind: "stdio", command: "toolway-command-that-does-not-exist" },
+        { bearer: apiKey },
+      );
+      expect(response.status).toBe(201);
+      expect((await body<SourceView>(response)).data.status).toBe("error");
     } finally {
       restore();
     }

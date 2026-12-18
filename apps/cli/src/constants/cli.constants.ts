@@ -109,6 +109,10 @@ export const COMMAND_GUIDE = {
     summary: "Manage organizations and switch between them",
     details: "list | add <name> | rename <id> <name> | rm <id> | use <name>",
   },
+  service: {
+    usage: "service start|stop|restart|status",
+    summary: "Start, stop, restart or check the installed macOS service",
+  },
   status: { usage: "status", summary: "Show the server, your account and what is stored in it" },
   doctor: { usage: "doctor", summary: "Check that your agents use only toolway for memory and skills" },
   open: { usage: "open", summary: "Open the toolway dashboard in the browser" },
@@ -131,7 +135,7 @@ export const COMMAND_GROUPS: {
     title: "Manage",
     commands: ["tools", "sources", "activity", "memories", "skills", "catalog", "context", "keys", "orgs"],
   },
-  { title: "Other", commands: ["open", "logout", "sponsor", "help"] },
+  { title: "Other", commands: ["service", "open", "logout", "sponsor", "help"] },
 ];
 
 export const GLOBAL_FLAGS: [string, string][] = [
