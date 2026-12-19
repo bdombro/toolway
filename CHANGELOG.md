@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
+- Toolway's MCP server instructions replace the standalone Toolway skill. Reconnect to receive the [discovery workflow](docs/features/mcp-gateway.md#handshake-instructions). Agents can now read a selected provider's server instructions with `get_server_instructions` before calling its tools.
+
 ## [1.0.1] - 2026-12-18
 
 - Renamed mcp-thisway to Toolway and moved project identity to `bdombro/toolway`.

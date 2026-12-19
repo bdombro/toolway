@@ -61,18 +61,29 @@ export const listLiveTools = async (organizationId: string): Promise<Result<Tool
   );
 };
 
+/** Discovery must not reconnect paused or unavailable sources. */
+const discoveryConnection = async (source: Source): Promise<Result<Connection>> => {
+  if (!source.enabled) return fail("CONNECTION_FAILED", `Connection "${source.name}" is paused.`);
+  if (source.status === "needs_auth") return fail("NEEDS_AUTH");
+  if (source.status === "error") return fail("CONNECTION_FAILED", source.error ?? undefined);
+  const connection = live.get(liveKey(source));
+  return connection ? ok(connection) : connectSource(source);
+};
+
+/** Only a reachable source can report that it supplied no instructions. */
+export const getServerInstructions = async (key: SourceKey): Promise<Result<string | null>> => {
+  const source = findSource(key);
+  if (source.error) return source;
+  const connection = await discoveryConnection(source.data);
+  return connection.error ? connection : ok(connection.data.instructions ?? null);
+};
+
 export const listSourceTools = async (key: SourceKey): Promise<Result<SourceToolsView>> => {
   const source = findSource(key);
   if (source.error) return source;
-  if (!source.data.enabled || source.data.status === "needs_auth" || source.data.status === "error") {
-    return ok({ meta: null, instructions: null, tools: [] });
-  }
-  let connection = live.get(liveKey(key));
-  if (!connection) {
-    const connected = await connectSource(key);
-    if (connected.error) return ok({ meta: null, instructions: null, tools: [] });
-    connection = connected.data;
-  }
+  const connected = await discoveryConnection(source.data);
+  if (connected.error) return ok({ meta: null, instructions: null, tools: [] });
+  const connection = connected.data;
   return ok({
     meta: connection.meta ?? null,
     instructions: connection.instructions ?? null,

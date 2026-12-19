@@ -53,7 +53,10 @@ const UPSTREAM_RESULTS: Record<string, (args: Record<string, unknown>) => CallTo
 };
 
 const createUpstreamServer = () => {
-  const server = new Server({ name: "upstream", version: "1.0.0" }, { capabilities: { tools: {} } });
+  const server = new Server(
+    { name: "upstream", version: "1.0.0" },
+    { capabilities: { tools: {} }, instructions: "Read example://echo before using echo." },
+  );
   server.setRequestHandler(ListToolsRequestSchema, async (request) => {
     const page = Number(request.params?.cursor ?? 0);
     return { tools: UPSTREAM_PAGES[page] ?? [], ...(page + 1 < UPSTREAM_PAGES.length ? { nextCursor: String(page + 1) } : {}) };

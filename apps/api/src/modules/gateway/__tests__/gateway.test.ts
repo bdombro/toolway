@@ -4,7 +4,7 @@ import type { SourceToolsView } from "@toolway/shared";
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import { PINNED_TRUNCATED } from "@/modules/context/constants/context.constants";
-import { GATEWAY_INSTRUCTIONS_MAX_CHARS } from "@/modules/gateway/constants/gateway.constants";
+import { GATEWAY_PINNED_MAX_CHARS } from "@/modules/gateway/constants/gateway.constants";
 import {
   connectGateway,
   OPENAPI_BULK_COUNT,
@@ -69,6 +69,7 @@ describe("gateway route", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
       "list_connections",
       "search_tools",
+      "get_server_instructions",
       "call_tool",
       "execute",
       "search_context",
@@ -80,8 +81,11 @@ describe("gateway route", () => {
       "write_skill",
       "write_skill_file",
     ]);
-    expect(gateway.getInstructions()).toContain("Toolway aggregates every account");
-    expect(gateway.getInstructions()).toContain("Write skills with write_skill");
+    const instructions = gateway.getInstructions();
+    expect(instructions).toContain("Toolway aggregates every account");
+    expect(instructions).toContain("Write skills with write_skill");
+    expect(instructions).toMatch(/list_connections.*search_tools.*get_server_instructions.*input schema.*resources/s);
+    expect(instructions).not.toContain("example://echo");
   });
 });
 
@@ -163,6 +167,29 @@ describe("search_tools", () => {
     expect(source.data.tools.find((tool) => tool.name === "structured")?.outputSchema).toEqual(
       detail.data.outputSchema,
     );
+  });
+});
+
+describe("get_server_instructions", () => {
+  test("returns only the selected source's instructions and records the discovery call", async () => {
+    const result = await callGateway("get_server_instructions", { source: "remote" });
+    expect(result.isError).toBe(false);
+    expect(result.json()).toEqual({ source: "remote", instructions: "Read example://echo before using echo." });
+    const row = db
+      .query<{ ok: number }, [string]>(
+        "SELECT ok FROM tool_calls WHERE organization_id = ? AND source = 'toolway' AND tool = 'get_server_instructions'",
+      )
+      .get(account.organizationId);
+    expect(row?.ok).toBe(1);
+  });
+
+  test("distinguishes a source without instructions from a missing source", async () => {
+    const empty = await callGateway("get_server_instructions", { source: "shop" });
+    expect(empty.isError).toBe(false);
+    expect(empty.json()).toEqual({ source: "shop", instructions: null });
+    const missing = await callGateway("get_server_instructions", { source: "missing" });
+    expect(missing.isError).toBe(true);
+    expect(missing.json()).toMatchObject({ error: { code: "SOURCE_NOT_FOUND" } });
   });
 });
 
@@ -316,7 +343,9 @@ describe("instructions", () => {
     expect(response.status).toBe(200);
     const client = await connectGateway(apiKey.key);
     const instructions = client.getInstructions() ?? "";
-    expect(instructions.length).toBeLessThanOrEqual(GATEWAY_INSTRUCTIONS_MAX_CHARS);
+    const workflow = gateway.getInstructions() ?? "";
+    expect(instructions.startsWith(`${workflow}\n\n`)).toBe(true);
+    expect(instructions.length - workflow.length - 2).toBeLessThanOrEqual(GATEWAY_PINNED_MAX_CHARS);
     expect(instructions).toContain("- Golden rule number 0 (golden-0)");
     expect(instructions).not.toContain("ddd");
     expect(instructions.endsWith(PINNED_TRUNCATED)).toBe(true);

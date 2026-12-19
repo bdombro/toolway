@@ -8,6 +8,7 @@ Agents connect to one MCP endpoint, `<TOOLWAY_URL>/v1/mcp`, with `Authorization:
 | --- | --- | --- |
 | `list_connections` | none | Every connected source with status, tool count and its reconnect link. Config is redacted |
 | `search_tools` | `query?`, `source?`, `limit?` | Searches tools across connected sources. Default limit 25. Returns full input schemas and any declared output schemas when 10 or fewer match; an empty query lists everything |
+| `get_server_instructions` | `source` | Returns `{source, instructions}` for one source. `instructions` is `null` if the source supplied none. Missing, paused or unavailable sources return an error |
 | `call_tool` | `name`, `args?` | Calls one tool by full name, `source.tool` |
 | `execute` | `code` | Runs async JavaScript that chains tools |
 | `search_context` | `query`, `kind?`, `limit?` | Full-text search over memories and enabled skills. See [context-and-briefs.md](context-and-briefs.md) |
@@ -22,9 +23,13 @@ Connector tools are named `source.tool`, where `source` is the connection's name
 
 ## Handshake instructions
 
-At connect time the gateway sends instructions that tell the agent to use `search_tools` and `call_tool`/`execute`, to send the user to the dashboard when a source shows `needs_auth`, and to treat Toolway as its memory: search context before acting, save facts with `write_memory`, write skills with `write_skill`, and never keep memory in native or local files. Pinned memories are appended as golden rules.
+Toolway sends its discovery workflow in the MCP `initialize` response. No separate Toolway skill is needed. Reconnect after an update to pick up new instructions.
 
-The whole thing is cut at 2,000 characters. Long golden rules get truncated in the handshake; the CLI brief has more room. See [context-and-briefs.md](context-and-briefs.md).
+Before `call_tool` or `execute`, agents should check `list_connections`, select tools with `search_tools`, then read each selected source's `get_server_instructions` result, the full tool descriptions and schemas, and any applicable resources. Agents can reuse information already in context. The gateway gives these instructions to the agent; it doesn't block calls based on discovery history.
+
+Use the source's own reader tool for referenced resources. Toolway doesn't proxy native MCP `resources/read`. If a required resource is unavailable, the agent should report that before proceeding.
+
+The handshake also tells agents to search shared context before acting and save memories and skills in Toolway. Pinned memory names and slugs get a separate 1,250-character budget. The [CLI brief](context-and-briefs.md) has more room.
 
 ## `execute`
 

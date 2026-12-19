@@ -11,7 +11,7 @@ The gateway logs one row per tool call so you can see which agent called what, w
 What counts as a call:
 
 - Every connector tool call, whether through `call_tool`, each call made inside an `execute` script, or `toolway call`.
-- Gateway tools: `list_connections`, `search_tools` and `search_context` under the source `toolway`; memory reads and writes under `memories`; skill reads and writes under `skills`. For memories and skills the slug is stored as the tool name, so you can see which ones agents actually open.
+- Gateway tools: `list_connections`, `search_tools`, `get_server_instructions` and `search_context` under the source `toolway`; memory reads and writes under `memories`; skill reads and writes under `skills`. For memories and skills the slug is stored as the tool name, so you can see which ones agents actually open.
 - `execute` itself isn't a row, only the connector calls inside it.
 
 The dashboard groups `toolway`, `memories` and `skills` as "Context".

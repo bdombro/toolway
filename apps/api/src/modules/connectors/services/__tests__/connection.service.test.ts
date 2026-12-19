@@ -5,6 +5,7 @@ import {
   connectSource,
   disconnectSource,
   findTool,
+  getServerInstructions,
   listLiveTools,
   listSourceTools,
 } from "@/modules/connectors/services/connection.service";
@@ -48,6 +49,12 @@ test("lists tools of enabled sources, connecting lazily and skipping sources tha
   expect(tools.data?.map((tool) => `${tool.source}.${tool.name}`).sort()).toEqual(["api.ping", "remote.echo"]);
   const again = await listLiveTools(account.organizationId);
   expect(again.data).toHaveLength(2);
+});
+
+test("instruction discovery reports unavailable sources without attempting to connect", async () => {
+  expect((await getServerInstructions(key("off"))).error?.message).toContain("paused");
+  expect(findSource(key("off")).data?.status).not.toBe("error");
+  expect((await getServerInstructions(key("locked"))).error?.code).toBe("NEEDS_AUTH");
 });
 
 test("finds a live tool and calls it", async () => {
@@ -101,6 +108,7 @@ test("lists no tools when opening a saved source fails", async () => {
   });
   const result = await listSourceTools(key("unreachable"));
   expect(result.data).toEqual({ meta: null, instructions: null, tools: [] });
+  expect((await getServerInstructions(key("unreachable"))).error?.code).toBe("CONNECTION_FAILED");
 });
 
 test("fails when the source cannot connect", async () => {

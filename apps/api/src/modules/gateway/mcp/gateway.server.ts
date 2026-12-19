@@ -13,12 +13,12 @@ import {
 import { z } from "zod";
 import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constants";
 import { recordToolCall } from "@/modules/activity/repositories/activity.repository";
-import { findTool } from "@/modules/connectors/services/connection.service";
+import { findTool, getServerInstructions } from "@/modules/connectors/services/connection.service";
 import { pinnedInstructions, searchContext } from "@/modules/context/services/context.service";
 import {
   GATEWAY_INFO,
   GATEWAY_INSTRUCTIONS,
-  GATEWAY_INSTRUCTIONS_MAX_CHARS,
+  GATEWAY_PINNED_MAX_CHARS,
   TOOL_DESCRIPTIONS,
 } from "@/modules/gateway/constants/gateway.constants";
 import { toToolResponse } from "@/modules/gateway/mcp/tool-response";
@@ -33,7 +33,7 @@ import { redactView } from "@/modules/sources/utils/redact-config";
 
 export const createGatewayServer = (caller: GatewayCaller) => {
   const { organizationId } = caller;
-  const pinned = pinnedInstructions(organizationId, GATEWAY_INSTRUCTIONS_MAX_CHARS - GATEWAY_INSTRUCTIONS.length - 2);
+  const pinned = pinnedInstructions(organizationId, GATEWAY_PINNED_MAX_CHARS);
   const instructions = [GATEWAY_INSTRUCTIONS, pinned.data ?? ""].filter(Boolean).join("\n\n");
   const server = new McpServer(GATEWAY_INFO, { instructions });
   const track = async (source: string, tool: string, run: () => CallToolResult | Promise<CallToolResult>) => {
@@ -71,6 +71,16 @@ export const createGatewayServer = (caller: GatewayCaller) => {
       track(RESERVED_SOURCES.toolway, "search_tools", async () =>
         toToolResponse(await searchTools(organizationId, input)),
       ),
+  );
+
+  server.registerTool(
+    "get_server_instructions",
+    { description: TOOL_DESCRIPTIONS.getServerInstructions, inputSchema: { source: z.string().trim().min(1) } },
+    ({ source }) =>
+      track(RESERVED_SOURCES.toolway, "get_server_instructions", async () => {
+        const result = await getServerInstructions({ organizationId, name: source });
+        return toToolResponse(result.error ? result : ok({ source, instructions: result.data }));
+      }),
   );
 
   server.registerTool(
