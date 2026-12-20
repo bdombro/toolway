@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=/Users/briandombrowski/dev/bdombro/ai-workflows/skills/aw-ctx/schemas/transcript-summary.schema.json
+schema: "/Users/briandombrowski/dev/bdombro/ai-workflows/skills/aw-ctx/schemas/transcript-summary.schema.json"
+schema_description: "Turn-by-turn native-session summary with optional imported continuation turns and source provenance."
+created_at: "2026-12-20T13:16:38Z"
+path_canonical: "/Users/briandombrowski/dev/bdombro/toolway/.agents/threads/01a29398-d0ee-7c13-8bb6-61be74a6a13d/transcript-summary.yaml"
+session:
+  id: "01a29398-d0ee-7c13-8bb6-61be74a6a13d"
+  title: "toolway-mcp-2026-07-28"
+  harness: codex
+  started_at: "2026-12-20T11:53:25.934Z"
+  ended_at: "2026-12-20T13:16:35.374Z"
+  source: "/Users/briandombrowski/.codex/sessions/2026/12/20/rollout-2026-12-20T13-16-35-01a29398-d0ee-7c13-8bb6-61be74a6a13d.jsonl"
+  workspace_roots:
+    - "/Users/briandombrowski/dev/bdombro/toolway"
+overview: "Upgrade Toolway MCP support to the 2026-07-28 specification while retaining 2025-11-25 compatibility. Investigation and migration work began, including OAuth discovery metadata handling approved for storage in existing encrypted attempt records. Open items include completing the implementation, testing both protocol revisions, and capturing/forking this chat across Argsbarg and Toolway."
+transcript:
+  - timestamp: "2026-12-20T11:53:26.585Z"
+    role: user
+    user: "does codex read my \\~/.agents dir?"
+    assistant_summary: "The assistant checked Codex documentation and reported that Codex discovers user-wide skills under the home agents skills directory and loads a skill definition on use. It also explained that project instructions should use the Codex configuration location rather than arbitrary agents directory files."
+  - timestamp: "2026-12-20T11:54:46.063Z"
+    role: user
+    user: "/aw"
+    assistant_summary: "The assistant loaded the aw skill and verified that it was discoverable and symlinked from the user-wide skill directory. It confirmed that the skill routes requests to narrower aw workflows and did not find evidence of a load failure."
+  - timestamp: "2026-12-20T11:55:11.924Z"
+    role: user
+    user: "why don't /aw and other skills from \\~/.agents/skills auto-complete?"
+    assistant_summary: "The assistant checked slash-command and skill documentation and the local Codex configuration. It explained that the dollar-prefix skill picker should discover enabled skills, distinguished that from slash-menu autocomplete, and advised restarting the desktop app if the skill picker also fails."
+  - timestamp: "2026-12-20T12:06:57.481Z"
+    role: user
+    user: "does codex have an auto-pilot or mode to keep going and not stop often?"
+    assistant_summary: "The assistant checked built-in long-running-work controls and the local autopilot skill. It described goal and persistent modes, the usual permission constraints, and how the autopilot skill is scoped to review, merge, conflict, and CI work."
+  - timestamp: "2026-12-20T12:49:52.127Z"
+    role: user
+    user: "why can't my chatgpt ios app see my codex chats?"
+    assistant_summary: "The assistant reviewed mobile remote-control documentation and explained that local or worktree chats require the devices to be paired with the Mac. It gave setup steps, noted that the ChatGPT account and workspace must match, and identified prerequisites for managed workspaces."
+  - timestamp: "2026-12-20T12:54:38.952Z"
+    role: user
+    user: "I tried adding and it says error in red at bottom: \"Couldn't check security requirements. Try again\""
+    assistant_summary: "The assistant searched for the pairing error and inspected ChatGPT desktop logs. It found that the pairing request was denied with a workspace-access HTTP 403 and identified the likely workspace permission that an administrator must enable."
+  - timestamp: "2026-12-20T12:58:05.348Z"
+    role: user
+    user: "okay - so up next: upgrade toolway to support MCP spec 2026-07-28? Or did we already do that?"
+    assistant_summary: "The assistant inspected Toolway and Argsbarg source, dependencies, recent revisions, and MCP SDK support. It found that Argsbarg used the newer protocol while Toolway still used the older SDK and proposed upgrading the source connector first, followed by the HTTP gateway."
+  - timestamp: "2026-12-20T12:58:54.480Z"
+    role: user
+    user: "are you able to change a chat's workspace? If so change it to toolway now"
+    assistant_summary: "The assistant checked Codex app project and handoff capabilities. It found that Toolway was not yet registered as a project in that chat, then instructed the user to add the Toolway folder and move the chat from the sidebar."
+  - timestamp: "2026-12-20T12:59:40.017Z"
+    role: user
+    user: "i just added the toolway folder"
+    assistant_summary: "After the user registered the Toolway folder, the assistant found it as a project destination and attempted the chat move. The app required confirmation because the chat still referenced the original Argsbarg source, so the assistant advised confirming the project move and folder access."
+  - timestamp: "2026-12-20T13:01:23.846Z"
+    role: user
+    user: "ok i have done that now"
+    assistant_summary: "The assistant verified that the chat had been moved to the Toolway project and that Toolway was now its working directory."
+  - timestamp: "2026-12-20T13:01:35.499Z"
+    role: user
+    user: "ok, proceed with upgrades"
+    assistant_summary: "The assistant began the MCP upgrade, loaded the MCP routing skill, and inspected the Toolway build, dependencies, exports, and source implementations. It also started the migration work and ran dependency and type information checks."
+  - timestamp: "2026-12-20T13:02:31.419Z"
+    role: user
+    user: "let's not drop support for MCP spec 2025-11-25 though -- and it's okay to drop support for less than 2025-11-25 if simplifies"
+    assistant_summary: "After the user specified that MCP 2025-11-25 support must remain, the assistant adjusted the upgrade plan to preserve that revision alongside 2026-07-28 and avoid dropping compatibility for versions between 2025-11-25 and the latest revision."
+  - timestamp: "2026-12-20T13:05:14.302Z"
+    role: user
+    user: |
+      <send_user_message_question_reply>
+      [{"questionItemId":"[\"request_user_input_async\",\"call_0ac7b17252974fdb9d2148e7d7405194\",0]","question":"The v2 SDK needs OAuth discovery metadata to verify that the callback uses the same authorization server. Toolway’s repo rules require approval before storing new data. May I save that metadata in the existing encrypted OAuth attempt record, with its current expiration and cleanup?","answer":"Yes, store it in the existing attempt record"}]
+      </send_user_message_question_reply>
+    assistant_summary: "The assistant received approval to persist OAuth discovery metadata in the existing encrypted OAuth attempt record, using its current expiration and cleanup behavior. It then inspected the SDK OAuth state APIs and prepared the callback-binding implementation."
+  - timestamp: "2026-12-20T13:15:06.499Z"
+    role: user
+    user: "i cut a release and re-installed. now do $cap"
+    assistant_summary: "After the user reported a new release and reinstallation, the assistant invoked the cap workflow for an aw-ctx capture. The capture was rejected because the moved Toolway chat metadata still resolved the original Argsbarg workspace, and the assistant offered to capture under Argsbarg then copy it to Toolway."
+  - timestamp: "2026-12-20T13:16:28.538Z"
+    role: user
+    user: "i meant to fork this chat between the repos and save a capture in each"
+    assistant_summary: "The user clarified that they wanted to fork the chat between repositories and save one capture in each. The assistant said it would capture the original Argsbarg thread and determine the Toolway fork path; it prepared the capture and identified 15 turns in one chunk."

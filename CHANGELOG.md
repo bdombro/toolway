@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-20
+
+- Preserve structured details from upstream MCP tool errors, including input validation issues.
+
 ## [1.0.3] - 2026-12-20
 
 - The HTTP MCP gateway and upstream MCP connectors use TypeScript SDK 2.6.0 with support for protocol revisions `2026-07-28` and `2025-11-25`. Clients receive Toolway instructions through discovery or initialization according to the negotiated revision.

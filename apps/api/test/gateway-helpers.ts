@@ -32,7 +32,11 @@ const UPSTREAM_PAGES: Tool[][] = [
 const UPSTREAM_RESULTS: Record<string, (args: Record<string, unknown>) => CallToolResult> = {
   echo: (args) => ({ content: [{ type: "text", text: JSON.stringify(args) }] }),
   structured: () => ({ content: [{ type: "text", text: "ignored" }], structuredContent: { value: 1 } }),
-  failing: () => ({ content: [{ type: "text", text: "upstream exploded" }], isError: true }),
+  failing: () => ({
+    content: [{ type: "text", text: "upstream exploded" }],
+    structuredContent: { error: { code: "INVALID_INPUT", details: [{ path: ["value"], message: "Expected a number" }] } },
+    isError: true,
+  }),
   failing_silent: () => ({ content: [], isError: true }),
   image: () => ({ content: [{ type: "image", data: "aGk=", mimeType: "image/png" }] }),
   plain: () => ({ content: [{ type: "text", text: "not json" }] }),

@@ -135,7 +135,8 @@ Use the thread's creation time in UTC. Keep it when updating or transferring an
 entry. Order oldest first, break ties by path, and put `unknown` dates last. Note
 any `pruned` variants in the entry when a capture has been pruned.
 
-| Thread | Created (UTC) | Overview |
+| Thread | Meta | Overview |
 | --- | --- | --- |
-| [Calling Slack through REST](bd42e30d-650f-4256-8569-c621a6bf4b58/) | `2026-12-07T12:35:56Z` | copilot-cli, capture updated |
-| [An agent just reported to me they see traces of runelay and](510beee3-ef46-40a7-b98a-c39995d85238/) | `2026-12-08T12:21:11Z` | copilot-cli, capture updated |
+| [toolway-ups](bd42e30d-650f-4256-8569-c621a6bf4b58/)<br>`bd42e30d-650f-4256-8569-c621a6bf4b58`<br>last: `2026-12-07 12:35:56 GMT` | `2026-12-07 12:35:56 GMT`<br>20 rounds · ~3k tok | Improved and documented Toolway's HTTP API and MCP tool behavior, including a working Slack direct-message example, uncapped tool discovery with optional schemas, MCP `outputSchema` pass-through, and dashboard rendering. API and CLI checks… |
+| [Eradicate Runelay traces](510beee3-ef46-40a7-b98a-c39995d85238/)<br>`510beee3-ef46-40a7-b98a-c39995d85238`<br>last: `2026-12-08 12:21:06 GMT` | `2026-12-08 12:21:11 GMT`<br>2 rounds · ~1k tok | Goal: capture this thread transcript. Outcome: validated worker summaries and an assembled transcript summary are complete. Open items: none. |
+| [toolway-mcp-2026-07-28](01a29398-d0ee-7c13-8bb6-61be74a6a13d/)<br>`01a29398-d0ee-7c13-8bb6-61be74a6a13d`<br>last: `2026-12-20 13:16:35 GMT` | `2026-12-20 13:16:38 GMT`<br>15 rounds · ~2k tok | Upgrade Toolway MCP support to 2026-07-28 while preserving 2025-11-25 compatibility. Migration work began, and OAuth discovery metadata was approved for the existing encrypted attempt record. Open items: finish implementation, test both pr… |

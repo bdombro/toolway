@@ -70,7 +70,12 @@ describe("connectMcpRemote", () => {
 
   test("maps tool errors and protocol errors to TOOL_FAILED", async () => {
     const failing = await callOf(connection, "failing")({});
-    expect(failing.error).toMatchObject({ code: "TOOL_FAILED", message: "upstream exploded" });
+    expect(failing.error).toEqual({
+      code: "TOOL_FAILED",
+      message: "upstream exploded",
+      status: 502,
+      details: { error: { code: "INVALID_INPUT", details: [{ path: ["value"], message: "Expected a number" }] } },
+    });
     const silent = await callOf(connection, "failing_silent")({});
     expect(silent.error?.code).toBe("TOOL_FAILED");
     const thrown = await callOf(connection, "throws")({});

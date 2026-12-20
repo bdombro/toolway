@@ -27,7 +27,7 @@ import type { SourceKey } from "@/modules/sources/types/source.types";
 /** Converts MCP tool results into Toolway's shared connector result. */
 const unwrapToolResult = (result: CallToolResult): Result<unknown> => {
   const text = result.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
-  if (result.isError) return fail("TOOL_FAILED", text || undefined);
+  if (result.isError) return fail("TOOL_FAILED", text || undefined, result.structuredContent);
   if (result.structuredContent) return ok(result.structuredContent);
   if (result.content.length !== 1 || result.content[0]?.type !== "text") return ok(result.content);
   try {
