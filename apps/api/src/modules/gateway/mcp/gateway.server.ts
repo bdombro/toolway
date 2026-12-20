@@ -1,5 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { type CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import {
   contextSearchSchema,
   MEMORY_IMPORT_TOOL_LIMIT,
@@ -31,11 +30,13 @@ import { findSkill, findSkillFile, writeSkill, writeSkillFile } from "@/modules/
 import { listSourceViews } from "@/modules/sources/services/source.service";
 import { redactView } from "@/modules/sources/utils/redact-config";
 
+/** Register Toolway's gateway tools and instructions for the authenticated caller. */
 export const createGatewayServer = (caller: GatewayCaller) => {
   const { organizationId } = caller;
   const pinned = pinnedInstructions(organizationId, GATEWAY_PINNED_MAX_CHARS);
   const instructions = [GATEWAY_INSTRUCTIONS, pinned.data ?? ""].filter(Boolean).join("\n\n");
   const server = new McpServer(GATEWAY_INFO, { instructions });
+  /** Record a gateway tool's outcome against the caller's organization and key. */
   const track = async (source: string, tool: string, run: () => CallToolResult | Promise<CallToolResult>) => {
     const startedAt = performance.now();
     const response = await run();

@@ -1,4 +1,4 @@
-import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
+import { auth, validateAuthorizationResponseIssuer } from "@modelcontextprotocol/client";
 import {
   attempt,
   callbackUrl,
@@ -27,6 +27,8 @@ type OAuthLoginCallback = {
   callbackPath: string;
   /** Authorization code returned on success. */
   code?: string;
+  /** Authorization-server issuer returned in the callback. */
+  issuer?: string;
   /** Provider rejection text, when the authorization request failed. */
   providerError?: string;
 };
@@ -83,7 +85,7 @@ export const startLogin = async (key: SourceKey): Promise<Result<OAuthStartView>
 
 /** Validates the callback and completes one saved authorization attempt. */
 export const completeLogin = async (key: SourceKey, callback: OAuthLoginCallback): Promise<Result<null>> => {
-  const { attemptId, callbackPath, code, providerError } = callback;
+  const { attemptId, callbackPath, code, issuer, providerError } = callback;
   if (!attemptId) return fail("INVALID_INPUT", "Missing OAuth state. Start sign-in again.");
 
   const now = Date.now();
@@ -110,21 +112,29 @@ export const completeLogin = async (key: SourceKey, callback: OAuthLoginCallback
   exchanging.add(attemptId);
   try {
     const exchanged = await attempt(async (): Promise<Result<null>> => {
+      const source = findSource(key);
+      if (source.error) return source;
+      const { config } = source.data;
+      const provider = config.kind === "mcp" ? createOAuthProvider(key, undefined, saved) : undefined;
       if (providerError !== undefined) {
+        const metadata = (await provider?.discoveryState?.())?.authorizationServerMetadata;
+        validateAuthorizationResponseIssuer({
+          iss: issuer,
+          expectedIssuer: metadata?.issuer,
+          issParameterSupported: metadata?.authorization_response_iss_parameter_supported === true,
+        });
         return fail(
           "OAUTH_FAILED",
           `Provider rejected OAuth authorization: ${providerError}. Check the local OAuth client and its registered callback URL (${saved.redirectUri}).`,
         );
       }
       if (!code) return fail("INVALID_INPUT", "Missing OAuth authorization code.");
-      const source = findSource(key);
-      if (source.error) return source;
-      const { config } = source.data;
       if (config.kind === "google") return completeGoogleLogin(key, code, saved);
-      if (config.kind !== "mcp") return fail("OAUTH_UNSUPPORTED");
-      const status = await auth(createOAuthProvider(key, undefined, saved), {
+      if (config.kind !== "mcp" || !provider) return fail("OAUTH_UNSUPPORTED");
+      const status = await auth(provider, {
         serverUrl: config.url,
         authorizationCode: code,
+        iss: issuer,
         fetchFn: createOAuthFetch(key),
       });
       return status === "AUTHORIZED"

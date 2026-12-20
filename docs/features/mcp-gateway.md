@@ -21,15 +21,15 @@ All gateway tools are always registered.
 
 Connector tools are named `source.tool`, where `source` is the connection's name. Source names are normalized to lowercase `a-z0-9_` ("My Linear" becomes `my_linear`), and `summary`, `import` and `reconnect` are reserved. Calling a tool on a disabled source fails as paused.
 
-## Handshake instructions
+## Discovery instructions
 
-Toolway sends its discovery workflow in the MCP `initialize` response. No separate Toolway skill is needed. Reconnect after an update to pick up new instructions.
+The gateway serves MCP `2026-07-28` over Streamable HTTP. Modern clients receive Toolway's workflow via `server/discover` and send their protocol metadata with each request. MCP `2025-11-25` clients use `initialize` on the same endpoint. Reconnect after an update to fetch current instructions.
 
 Before `call_tool` or `execute`, agents should check `list_connections`, select tools with `search_tools`, then read each selected source's `get_server_instructions` result, the full tool descriptions and schemas, and any applicable resources. Agents can reuse information already in context. The gateway gives these instructions to the agent; it doesn't block calls based on discovery history.
 
 Use the source's own reader tool for referenced resources. Toolway doesn't proxy native MCP `resources/read`. If a required resource is unavailable, the agent should report that before proceeding.
 
-The handshake also tells agents to search shared context before acting and save memories and skills in Toolway. Pinned memory names and slugs get a separate 1,250-character budget. The [CLI brief](context-and-briefs.md) has more room.
+The discovery instructions tell agents to search shared context before acting and save memories and skills in Toolway. Pinned memory names and slugs get a separate 1,250-character budget. The [CLI brief](context-and-briefs.md) has more room.
 
 ## `execute`
 

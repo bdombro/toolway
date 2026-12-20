@@ -38,7 +38,7 @@ The brief contains, in order:
 
 The whole brief is capped at 12,000 characters. After golden rules and the footer, 60% of what's left goes to memories and the rest to skills. Overflow ends in a "use search_context" line.
 
-The [gateway handshake](mcp-gateway.md#handshake-instructions) includes pinned memory names and slugs alongside Toolway's server instructions.
+The [gateway discovery response](mcp-gateway.md#discovery-instructions) includes pinned memory names and slugs alongside Toolway's server instructions.
 
 ## Gotchas
 

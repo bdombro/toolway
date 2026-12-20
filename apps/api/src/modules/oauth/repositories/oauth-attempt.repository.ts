@@ -12,7 +12,7 @@ export type OAuthAttempt = {
   organizationId: string;
   /** Source that initiated authorization. */
   sourceName: string;
-  /** PKCE verifier already encrypted with the server secret. */
+  /** PKCE verifier and any MCP discovery state, encrypted with the server secret. */
   sealedVerifier: string;
   /** Exact redirect URI sent to the provider. */
   redirectUri: string;

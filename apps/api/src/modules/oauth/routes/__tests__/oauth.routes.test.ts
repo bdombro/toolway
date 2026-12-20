@@ -138,6 +138,7 @@ test("provider clears credentials by scope and reads defaults", async () => {
   const id = (await provider.state?.()) ?? "";
   expect(id).toBeTruthy();
   expect(id).not.toBe("guarded");
+  await provider.saveDiscoveryState?.({ authorizationServerUrl: server.base });
   await provider.saveCodeVerifier("verifier");
   const saved = findOAuthAttempt(id).data;
   if (!saved) throw new Error("Missing OAuth attempt");

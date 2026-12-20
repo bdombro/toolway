@@ -6,7 +6,7 @@ What Toolway does, one page per feature. Start with the gateway: everything else
 
 | Doc | Answers |
 | --- | --- |
-| [mcp-gateway.md](mcp-gateway.md) | What agents see at `/v1/mcp`: the tools, the handshake instructions, `execute` |
+| [mcp-gateway.md](mcp-gateway.md) | Tools, discovery instructions, and `execute` at `/v1/mcp` |
 | [connectors.md](connectors.md) | How upstream accounts (remote MCP, OpenAPI, Google, local commands) get connected and called |
 | [memories.md](memories.md) | What a memory is, linking, versions, health checks |
 | [skills.md](skills.md) | Where skills come from and how they reach agents, over MCP and on disk |

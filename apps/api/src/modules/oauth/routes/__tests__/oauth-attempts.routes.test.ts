@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
+import type { McpOAuthAttemptSecrets } from "@/modules/oauth/providers/oauth-client.provider";
 import { findOAuthAttempt, OAUTH_ATTEMPT_TTL_MS } from "@/modules/oauth/repositories/oauth-attempt.repository";
 import { completeLogin } from "@/modules/oauth/services/oauth.service";
 import { findSource, upsertSource } from "@/modules/sources/repositories/source.repository";
@@ -64,23 +65,41 @@ test.each(callbackPaths)("completes %s callback using its saved attempt", async 
   const redirectUri = new URL(path, env.TOOLWAY_URL).href;
   expect(saved.redirectUri).toBe(redirectUri);
   expect(authorization.searchParams.get("redirect_uri")).toBe(redirectUri);
-  const verifier = unseal<string>(saved.sealedVerifier);
-  expect(verifier.error).toBeNull();
+  const secrets = unseal<McpOAuthAttemptSecrets>(saved.sealedVerifier);
+  expect(secrets.error).toBeNull();
+  expect(secrets.data?.discovery.authorizationServerMetadata?.issuer).toBe(server.base);
   expect(authorization.searchParams.get("code_challenge")).toBe(
-    createHash("sha256").update(verifier.data!).digest("base64url"),
+    createHash("sha256").update(secrets.data!.verifier).digest("base64url"),
   );
 
-  const response = await callback(path, { state, code: GOOD_CODE });
+  const response = await callback(path, { state, code: GOOD_CODE, iss: server.base });
   expect(response.status).toBe(302);
   expect(response.headers.get("location")).toBe(`/connectors/${name}?oauth=done`);
   expect(server.tokenRequests.at(-1)?.form).toMatchObject({
     code: GOOD_CODE,
-    code_verifier: verifier.data,
+    code_verifier: secrets.data?.verifier,
     redirect_uri: redirectUri,
   });
   expect(findOAuthAttempt(state).data).toBeNull();
   expect(findSource({ organizationId: account.organizationId, name }).data?.oauth.tokens?.access_token).toBeTruthy();
 });
+
+test.each(["code", "error"] as const)(
+  "rejects an OAuth %s callback from a different issuer before using the response",
+  async (kind) => {
+    const { state } = await start(`issuer_${kind}`);
+    const tokenCount = server.tokenRequests.length;
+    const query: Record<string, string> = kind === "code"
+      ? { code: GOOD_CODE }
+      : { error: "access_denied", error_description: "Untrusted error text" };
+    const response = await callback("/v1/oauth/callback", { ...query, state, iss: "https://other.invalid" });
+    const message = callbackError(response);
+    expect(message).toMatch(/issuer/i);
+    expect(message).not.toContain("Untrusted error text");
+    expect(server.tokenRequests).toHaveLength(tokenCount);
+    expect(findOAuthAttempt(state).data).toBeNull();
+  },
+);
 
 test("wrong callback path leaves the attempt and tokens untouched", async () => {
   const { state, saved } = await start("wrong_path", "/callback");

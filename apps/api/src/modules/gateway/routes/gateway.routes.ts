@@ -1,14 +1,12 @@
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { requireOrganization } from "@/modules/auth/middlewares/authenticate";
 import { createGatewayServer } from "@/modules/gateway/mcp/gateway.server";
 import type { AppEnv } from "@/shared/types/app.types";
 
-export const gatewayRoutes = new Hono<AppEnv>().all("/", requireOrganization, async (c) => {
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  await createGatewayServer({ organizationId: c.var.organizationId, apiKeyId: c.var.apiKeyId }).connect(transport);
-  return transport.handleRequest(c.req.raw);
+/** Serve MCP with the organization and key verified for this request. */
+export const gatewayRoutes = new Hono<AppEnv>().all("/", requireOrganization, (c) => {
+  const { organizationId, apiKeyId } = c.var;
+  const handler = createMcpHandler(() => createGatewayServer({ organizationId, apiKeyId }));
+  return handler.fetch(c.req.raw);
 });

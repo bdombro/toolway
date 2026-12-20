@@ -1,10 +1,13 @@
-import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { FetchLike, Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import {
+  type CallToolResult,
+  Client,
+  type FetchLike,
+  SdkHttpError,
+  SSEClientTransport,
+  StreamableHTTPClientTransport,
+  UnauthorizedError,
+} from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import {
   attempt,
   errorMessage,
@@ -15,12 +18,13 @@ import {
   type SourceMetaView,
   type StdioConfig,
 } from "@toolway/shared";
-import { CLIENT_INFO } from "@/modules/connectors/constants/connector.constants";
+import { CLIENT_INFO, MCP_VERSION_NEGOTIATION } from "@/modules/connectors/constants/connector.constants";
 import type { Connection, Tool } from "@/modules/connectors/types/connector.types";
 import { createOAuthFetch, createOAuthProvider } from "@/modules/oauth/providers/oauth-client.provider";
 import { findSource } from "@/modules/sources/repositories/source.repository";
 import type { SourceKey } from "@/modules/sources/types/source.types";
 
+/** Converts MCP tool results into Toolway's shared connector result. */
 const unwrapToolResult = (result: CallToolResult): Result<unknown> => {
   const text = result.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
   if (result.isError) return fail("TOOL_FAILED", text || undefined);
@@ -33,11 +37,13 @@ const unwrapToolResult = (result: CallToolResult): Result<unknown> => {
   }
 };
 
+/** Explains a failed connection using the upstream HTTP error when available. */
 const connectionErrorMessage = (url: URL, error: unknown) => {
-  const message = errorMessage(error);
+  const body = error instanceof SdkHttpError ? error.data.text : undefined;
+  const message = typeof body === "string" && body ? body : errorMessage(error);
   const oauthBody = message.match(/Raw body:\s*([\s\S]*)$/)?.[1]?.trim();
   const httpStatus =
-    message.match(/\bHTTP (\d{3})\b/)?.[1] ?? (error instanceof StreamableHTTPError ? String(error.code) : undefined);
+    error instanceof SdkHttpError ? String(error.status) : message.match(/\bHTTP (\d{3})\b/)?.[1];
   if (httpStatus === "403") {
     return "Access denied (403): The server rejected your request. The token may be invalid or expired.";
   }
@@ -65,28 +71,12 @@ const connectionErrorMessage = (url: URL, error: unknown) => {
   return message.replace(/^Streamable HTTP error: Error POSTing to endpoint:\s*/, "");
 };
 
-const captureProtocolVersion = (transport: Transport) => {
-  let protocolVersion: string | undefined;
-  const versionedTransport = transport as Transport & {
-    /** Negotiated version when exposed by the SDK transport. */
-    protocolVersion?: string;
-  };
-  const previous = transport.onmessage;
-  transport.onmessage = (message, extra) => {
-    if ("result" in message && message.result && typeof message.result === "object") {
-      const version = (message.result as Record<string, unknown>).protocolVersion;
-      if (typeof version === "string" && !protocolVersion) protocolVersion = version;
-    }
-    previous?.(message, extra);
-  };
-  return () => protocolVersion ?? versionedTransport.protocolVersion ?? null;
-};
-
-const readMeta = (client: Client, transport: string, protocolVersion: string | null): SourceMetaView => {
+/** Reads the negotiated version and advertised server metadata. */
+const readMeta = (client: Client, transport: string): SourceMetaView => {
   const server = client.getServerVersion();
   const capabilities = client.getServerCapabilities();
   return {
-    protocolVersion,
+    protocolVersion: client.getNegotiatedProtocolVersion() ?? null,
     transport,
     serverName: server?.name ?? null,
     serverVersion: server?.version ?? null,
@@ -94,12 +84,14 @@ const readMeta = (client: Client, transport: string, protocolVersion: string | n
   };
 };
 
-class RejectedMcpSession extends StreamableHTTPError {
+/** Marks a 2025-era session rejected before the upstream executed the POST. */
+class RejectedMcpSession extends Error {
   constructor() {
-    super(404, "Upstream rejected the MCP session");
+    super("Upstream rejected the MCP session");
   }
 }
 
+/** Loads every page of tool declarations and binds calls to the active client. */
 export const loadConnection = async (
   client: Client,
   source: string,
@@ -123,10 +115,7 @@ export const loadConnection = async (
               outputSchema: tool.outputSchema,
               call: async (args) => {
                 const called = await attempt(
-                  () =>
-                    useClient(
-                      (current) => current.callTool({ name: tool.name, arguments: args }) as Promise<CallToolResult>,
-                    ),
+                  () => useClient((current) => current.callTool({ name: tool.name, arguments: args })),
                   "TOOL_FAILED",
                 );
                 return called.error ? called : unwrapToolResult(called.data);
@@ -140,6 +129,7 @@ export const loadConnection = async (
     "CONNECTION_FAILED",
   );
 
+/** Connects to an HTTP source and renews explicitly rejected 2025-era sessions. */
 export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig): Promise<Result<Connection>> => {
   const oauth = findSource(key).data?.oauth;
   if (oauth?.customClient && !oauth.tokens) return fail("NEEDS_AUTH");
@@ -168,22 +158,21 @@ export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig):
     };
   };
   const startStreamable = (freshSession = false) => {
-    const client = new Client(CLIENT_INFO);
+    const client = new Client(CLIENT_INFO, { versionNegotiation: MCP_VERSION_NEGOTIATION });
     const options = makeOptions(freshSession);
     const state = { expired: false, pending: 0 };
-    let sessionId: string | undefined;
-    let transportSignal: AbortSignal | undefined;
     const transport = new StreamableHTTPClientTransport(url, {
       ...options,
       fetch: async (input, request) => {
-        // The SDK uses the initialize signal for MCP traffic, not OAuth discovery or token requests.
-        if (!transportSignal && request?.method === "POST") transportSignal = request.signal ?? undefined;
-        const sentSession =
-          request && transportSignal && request.signal === transportSignal
-            ? new Headers(request.headers).get("mcp-session-id")
-            : null;
         const response = await options.fetch(input, request);
-        if (response.status !== 404 || !sessionId || sentSession !== sessionId) return response;
+        if (response.status !== 404 || !transport.sessionId) return response;
+        const headers = new Headers(request?.headers);
+        if (
+          headers.get("mcp-session-id") !== transport.sessionId ||
+          headers.get("mcp-protocol-version") !== client.getNegotiatedProtocolVersion()
+        ) {
+          return response;
+        }
         state.expired = true;
         // A rejected resumption GET does not tell us whether the original POST ran.
         if (request?.method !== "POST") return response;
@@ -195,11 +184,7 @@ export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig):
         throw new RejectedMcpSession();
       },
     });
-    const getProtocolVersion = captureProtocolVersion(transport);
-    const ready = client.connect(transport).then(() => {
-      sessionId = transport.sessionId;
-    });
-    return { client, state, ready, getProtocolVersion };
+    return { client, state, ready: client.connect(transport) };
   };
   const initial = startStreamable();
   try {
@@ -209,9 +194,10 @@ export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig):
     try {
       const client = new Client(CLIENT_INFO);
       const transport = new SSEClientTransport(url, makeOptions());
-      const getProtocolVersion = captureProtocolVersion(transport);
       await client.connect(transport);
-      return loadConnection(client, key.name, readMeta(client, "sse", getProtocolVersion()));
+      const loaded = await loadConnection(client, key.name, readMeta(client, "sse"));
+      if (loaded.error) await client.close();
+      return loaded;
     } catch (sseError) {
       if (authRequired || sseError instanceof UnauthorizedError) return fail("NEEDS_AUTH");
       return fail("CONNECTION_FAILED", connectionErrorMessage(url, streamableError));
@@ -274,7 +260,7 @@ export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig):
   const loaded = await loadConnection(
     initial.client,
     key.name,
-    readMeta(initial.client, "streamable-http", initial.getProtocolVersion()),
+    readMeta(initial.client, "streamable-http"),
     useClient,
     close,
   );
@@ -282,16 +268,18 @@ export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig):
   return loaded;
 };
 
+/** Negotiates with a subprocess and closes it if loading its catalog fails. */
 export const connectStdio = async ({ name }: SourceKey, config: StdioConfig): Promise<Result<Connection>> => {
-  const client = new Client(CLIENT_INFO);
+  const client = new Client(CLIENT_INFO, { versionNegotiation: MCP_VERSION_NEGOTIATION });
   const transport = new StdioClientTransport({
     command: config.command,
     args: config.args,
     env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp", ...config.env },
     stderr: "ignore",
   });
-  const getProtocolVersion = captureProtocolVersion(transport);
   const connected = await attempt(() => client.connect(transport), "CONNECTION_FAILED");
   if (connected.error) return connected;
-  return loadConnection(client, name, readMeta(client, "stdio", getProtocolVersion()));
+  const loaded = await loadConnection(client, name, readMeta(client, "stdio"));
+  if (loaded.error) await client.close();
+  return loaded;
 };

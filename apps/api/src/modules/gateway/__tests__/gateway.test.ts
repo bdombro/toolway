@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Client } from "@modelcontextprotocol/client";
 import type { SourceToolsView } from "@toolway/shared";
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
@@ -64,7 +64,9 @@ describe("gateway route", () => {
     expect(response.status).toBe(401);
   });
 
-  test("exposes the gateway tools and instructions", async () => {
+  test("discovers the gateway tools and instructions over MCP 2026-07-28", async () => {
+    expect(gateway.getProtocolEra()).toBe("modern");
+    expect(gateway.getNegotiatedProtocolVersion()).toBe("2026-07-28");
     const { tools } = await gateway.listTools();
     expect(tools.map((tool) => tool.name)).toEqual([
       "list_connections",
@@ -86,6 +88,36 @@ describe("gateway route", () => {
     expect(instructions).toContain("Write skills with write_skill");
     expect(instructions).toMatch(/list_connections.*search_tools.*get_server_instructions.*input schema.*resources/s);
     expect(instructions).not.toContain("example://echo");
+  });
+
+  test("accepts MCP 2025-11-25 on the same endpoint", async () => {
+    const legacy = await connectGateway(apiKey.key, "legacy");
+    try {
+      expect(legacy.getProtocolEra()).toBe("legacy");
+      expect(legacy.getNegotiatedProtocolVersion()).toBe("2025-11-25");
+      expect(legacy.getInstructions()).toContain("Toolway aggregates every account");
+      const result = await legacy.callTool({ name: "list_connections" });
+      expect(result.isError).not.toBe(true);
+      expect(textOf(result)).toContain('"name": "remote"');
+    } finally {
+      await legacy.close();
+    }
+  });
+
+  test("isolates modern tool calls by the request's bearer key", async () => {
+    const otherAccount = await signUp("Other gateway organization");
+    const otherKey = await createApiKey(otherAccount);
+    const otherGateway = await connectGateway(otherKey.key);
+    try {
+      const [owner, other] = await Promise.all([
+        gateway.callTool({ name: "list_connections" }),
+        otherGateway.callTool({ name: "list_connections" }),
+      ]);
+      expect(textOf(owner)).toContain('"name": "remote"');
+      expect(JSON.parse(textOf(other))).toEqual([]);
+    } finally {
+      await otherGateway.close();
+    }
   });
 });
 

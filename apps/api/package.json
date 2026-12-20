@@ -1,6 +1,6 @@
 {
   "name": "@toolway/api",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,8 @@
     "@hono/bun": "^1.0.1",
     "@hono/zod-validator": "^0.9.1",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@toolway/shared": "workspace:*",
     "better-auth": "1.7.28",
     "hono": "^4.13.22",

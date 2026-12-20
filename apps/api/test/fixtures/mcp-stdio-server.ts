@@ -1,5 +1,5 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
 const server = new McpServer({ name: "stdio-fixture", version: "1.0.0" });
@@ -8,4 +8,8 @@ server.registerTool("shout", { description: "Uppercase text", inputSchema: { tex
   content: [{ type: "text", text: JSON.stringify({ shouted: text.toUpperCase() }) }],
 }));
 
-await server.connect(new StdioServerTransport());
+if (process.env.FIXTURE_PROTOCOL_VERSION === "2025-11-25") {
+  await server.connect(new StdioServerTransport());
+} else {
+  serveStdio(() => server, { legacy: "reject" });
+}

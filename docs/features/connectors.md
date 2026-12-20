@@ -13,6 +13,8 @@ A connector (called a source in the API) is one upstream account whose tools the
 
 Local command sources run on the server, not on the agent's machine. Any authenticated caller can manage them within its own organization.
 
+For Streamable HTTP and stdio sources, Toolway uses the MCP SDK to negotiate `2026-07-28` via `server/discover` or `2025-11-25` via `initialize`. For stdio, the SDK starts a short-lived probe process before starting the connection process. The source's tool view shows the negotiated revision and the server's advertised instructions when available.
+
 ## Adding one
 
 1. Catalog: `/connectors?tab=catalog` lists built-in entries (Linear, GitHub, Notion, Atlassian, Stripe, Vercel, Sentry, Google services and more). The list is compiled into the server, not fetched. Public entries work right away; the rest ask for OAuth or a token.

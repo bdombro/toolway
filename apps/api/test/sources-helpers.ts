@@ -1,5 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { env } from "@/config/env";
 
@@ -15,21 +14,6 @@ export type FakeMcpServer = {
   stop: () => void;
 };
 
-const handleMcp = async (request: Request, instructions?: string) => {
-  const server = new McpServer({ name: "fake", version: "1.0.0" }, instructions ? { instructions } : undefined);
-  server.registerTool(
-    "echo",
-    { description: "Echo text", inputSchema: { text: z.string() } },
-    async ({ text }) => ({ content: [{ type: "text", text }] }),
-  );
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  await server.connect(transport);
-  return transport.handleRequest(request);
-};
-
 export const startFakeMcp = ({
   requireToken = false,
   instructions = undefined as string | undefined,
@@ -43,6 +27,15 @@ export const startFakeMcp = ({
   const mcpAuthorizations: FakeMcpServer["mcpAuthorizations"] = [];
   const acceptedAuthorizations = new Set(Array.from(tokensByCode.values(), (token) => `Bearer ${token}`));
   const tokenRequests: FakeMcpServer["tokenRequests"] = [];
+  const mcp = createMcpHandler(() => {
+    const server = new McpServer({ name: "fake", version: "1.0.0" }, instructions ? { instructions } : undefined);
+    server.registerTool(
+      "echo",
+      { description: "Echo text", inputSchema: { text: z.string() } },
+      async ({ text }) => ({ content: [{ type: "text", text }] }),
+    );
+    return server;
+  }, { legacy: "reject" });
   const server: Bun.Server<undefined> = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
@@ -97,7 +90,7 @@ export const startFakeMcp = ({
             headers: { "www-authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource"` },
           });
         }
-        return handleMcp(request, instructions);
+        return mcp.fetch(request);
       }
       return new Response("not found", { status: 404 });
     },

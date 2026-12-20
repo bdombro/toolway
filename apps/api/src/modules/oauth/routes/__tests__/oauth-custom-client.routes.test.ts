@@ -125,6 +125,7 @@ test("Google logins ask for a refresh token", async () => {
   const provider = createOAuthProvider(key(), (url) => {
     redirected = url;
   });
+  await provider.saveDiscoveryState?.({ authorizationServerUrl: "https://accounts.google.com" });
   await provider.saveCodeVerifier("verifier");
   await provider.redirectToAuthorization(new URL("https://accounts.google.com/o/oauth2/v2/auth?client_id=x"));
   expect(redirected?.searchParams.get("access_type")).toBe("offline");
@@ -138,6 +139,7 @@ test("Google logins drop the resource parameter and other providers keep it", as
   const provider = createOAuthProvider(key(), (url) => {
     redirected = url;
   });
+  await provider.saveDiscoveryState?.({ authorizationServerUrl: "https://accounts.google.com" });
   await provider.saveCodeVerifier("verifier");
   const resource = "resource=https%3A%2F%2Fmcp.test%2Fmcp";
   await provider.redirectToAuthorization(

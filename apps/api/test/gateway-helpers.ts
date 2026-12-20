@@ -1,13 +1,5 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import {
-  CallToolRequestSchema,
-  type CallToolResult,
-  ListToolsRequestSchema,
-  type Tool,
-} from "@modelcontextprotocol/sdk/types.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { type CallToolResult, createMcpHandler, Server, type Tool } from "@modelcontextprotocol/server";
 import { app } from "@/app";
 
 const objectSchema = { type: "object" as const, properties: {} };
@@ -57,11 +49,11 @@ const createUpstreamServer = () => {
     { name: "upstream", version: "1.0.0" },
     { capabilities: { tools: {} }, instructions: "Read example://echo before using echo." },
   );
-  server.setRequestHandler(ListToolsRequestSchema, async (request) => {
+  server.setRequestHandler("tools/list", async (request) => {
     const page = Number(request.params?.cursor ?? 0);
     return { tools: UPSTREAM_PAGES[page] ?? [], ...(page + 1 < UPSTREAM_PAGES.length ? { nextCursor: String(page + 1) } : {}) };
   });
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.setRequestHandler("tools/call", async (request) => {
     const handler = UPSTREAM_RESULTS[request.params.name];
     if (!handler) throw new Error(`no handler for ${request.params.name}`);
     return handler(request.params.arguments ?? {});
@@ -82,6 +74,7 @@ const authorizationServer = (origin: string) => ({
 
 export const startMcpUpstream = () => {
   const seenHeaders: Record<string, string | null>[] = [];
+  const upstream = createMcpHandler(createUpstreamServer, { legacy: "reject" });
   const server = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
@@ -89,12 +82,7 @@ export const startMcpUpstream = () => {
       const url = new URL(request.url);
       if (url.pathname === "/mcp") {
         seenHeaders.push({ "x-upstream": request.headers.get("x-upstream") });
-        const transport = new WebStandardStreamableHTTPServerTransport({
-          sessionIdGenerator: undefined,
-          enableJsonResponse: true,
-        });
-        await createUpstreamServer().connect(transport);
-        return transport.handleRequest(request);
+        return upstream.fetch(request);
       }
       if (url.pathname === "/locked") {
         return new Response(
@@ -189,8 +177,12 @@ export const startOpenApiUpstream = () => {
   return { server, requests, url: (path: string) => `http://127.0.0.1:${server.port}${path}` };
 };
 
-export const connectGateway = async (apiKey: string) => {
-  const client = new Client({ name: "gateway-test", version: "1.0.0" });
+/** Connect a test client to the normal authenticated Toolway gateway route. */
+export const connectGateway = async (apiKey: string, era: "modern" | "legacy" = "modern") => {
+  const client = new Client(
+    { name: "gateway-test", version: "1.0.0" },
+    { versionNegotiation: { mode: era === "modern" ? { pin: "2026-07-28" } : "legacy" } },
+  );
   const transport = new StreamableHTTPClientTransport(new URL("http://localhost:4312/v1/mcp"), {
     requestInit: { headers: { authorization: `Bearer ${apiKey}`, origin: "http://localhost:4312" } },
     fetch: async (input, init) => app.request(input instanceof Request ? input : String(input), init),

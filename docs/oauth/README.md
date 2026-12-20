@@ -10,6 +10,8 @@ When Claude Code or Cursor connects directly to Figma, the harness handles Figma
 
 Each sign-in creates an opaque, single-use OAuth attempt. The gateway saves that attempt's exact redirect URI and PKCE verifier and uses them for the token exchange, even if configuration changes during sign-in. Start a new attempt after a callback is consumed.
 
+For remote MCP, the encrypted attempt also holds the SDK's discovery metadata so the callback can verify the authorization server it started with. The metadata expires or is consumed with the attempt. Restart a sign-in that was already pending when Toolway upgraded to SDK v2.
+
 ## Where sign-in can fail
 
 | What you see | What to check |

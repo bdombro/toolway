@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-20
+
+- The HTTP MCP gateway and upstream MCP connectors use TypeScript SDK 2.6.0 with support for protocol revisions `2026-07-28` and `2025-11-25`. Clients receive Toolway instructions through discovery or initialization according to the negotiated revision.
+- Remote MCP OAuth callbacks verify the authorization server using discovery metadata from the encrypted, short-lived sign-in attempt. Start a new sign-in if one was pending during the upgrade.
+
 ## [1.0.2] - 2026-12-19
 
-- Toolway's MCP server instructions replace the standalone Toolway skill. Reconnect to receive the [discovery workflow](docs/features/mcp-gateway.md#handshake-instructions). Agents can now read a selected provider's server instructions with `get_server_instructions` before calling its tools.
+- Toolway's MCP server instructions replace the standalone Toolway skill. Reconnect to receive the [discovery workflow](docs/features/mcp-gateway.md#discovery-instructions). Agents can now read a selected provider's server instructions with `get_server_instructions` before calling its tools.
 
 ## [1.0.1] - 2026-12-18
 

@@ -5,6 +5,7 @@ import { findOAuthAttempt, type OAuthAttempt } from "@/modules/oauth/repositorie
 import { completeLogin } from "@/modules/oauth/services/oauth.service";
 import type { SessionEnv } from "@/shared/types/app.types";
 
+/** Validates the callback's owner and forwards its OAuth response parameters. */
 const finishCallback = async (c: Context<SessionEnv>, saved: OAuthAttempt): Promise<Response> => {
   const callbackPath = new URL(c.req.url).pathname;
   const organizationId = c.var.organizationId;
@@ -21,6 +22,7 @@ const finishCallback = async (c: Context<SessionEnv>, saved: OAuthAttempt): Prom
       attemptId: saved.id,
       callbackPath,
       code: c.req.query("code"),
+      issuer: c.req.query("iss"),
       providerError: c.req.query("error_description") ?? c.req.query("error"),
     },
   );

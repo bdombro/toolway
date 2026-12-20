@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
+import type { OAuthClientProvider, OAuthDiscoveryState } from "@modelcontextprotocol/client";
 import { callbackUrl } from "@toolway/shared";
 import { env } from "@/config/env";
 import {
@@ -12,6 +12,14 @@ import { createOAuthAttempt, type OAuthAttempt } from "@/modules/oauth/repositor
 import { findSource, markConnected, updateOAuth } from "@/modules/sources/repositories/source.repository";
 import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import { seal, unseal } from "@/shared/crypto";
+
+/** SDK state kept together in the encrypted MCP OAuth attempt. */
+export type McpOAuthAttemptSecrets = {
+  /** PKCE verifier for this authorization request. */
+  verifier: string;
+  /** Discovery result that binds the callback to the original authorization server. */
+  discovery: OAuthDiscoveryState;
+};
 
 const CLEARED_BY_SCOPE = {
   all: { client: undefined, tokens: undefined },
@@ -66,6 +74,10 @@ export const createOAuthProvider = (
   const redirectUri =
     attempt?.redirectUri ?? callbackUrl(env.TOOLWAY_URL, config?.kind === "mcp" ? config.callbackPath : undefined);
   const state = attempt?.id ?? randomUUID();
+  const secrets = attempt && unseal<McpOAuthAttemptSecrets>(attempt.sealedVerifier);
+  if (secrets?.error) throw new Error(secrets.error.message);
+  if (attempt && !secrets?.data?.discovery) throw new Error("OAuth discovery state is missing. Start sign-in again.");
+  let discovery = secrets?.data?.discovery;
   let savedAttempt = false;
 
   return {
@@ -87,8 +99,10 @@ export const createOAuthProvider = (
     },
     tokens: () => oauth()?.tokens,
     saveTokens: (tokens) => {
-      const previous = oauth()?.tokens?.refresh_token;
-      save({ tokens: tokens.refresh_token || !previous ? tokens : { ...tokens, refresh_token: previous } });
+      const previous = oauth()?.tokens;
+      const refreshToken =
+        previous?.issuer === undefined || previous.issuer === tokens.issuer ? previous?.refresh_token : undefined;
+      save({ tokens: tokens.refresh_token || !refreshToken ? tokens : { ...tokens, refresh_token: refreshToken } });
       // The callback connects the source only after it consumes the attempt.
       if (!attempt) markConnected(key);
     },
@@ -96,13 +110,18 @@ export const createOAuthProvider = (
       if (!savedAttempt) throw new Error("OAuth attempt must be saved before redirecting");
       onRedirect?.(withProviderParams(url, oauth()?.customClient?.scopes));
     },
+    discoveryState: () => discovery,
+    saveDiscoveryState: (discovered) => {
+      discovery = discovered;
+    },
     saveCodeVerifier: (verifier) => {
       if (attempt) throw new Error("Cannot replace the verifier for an existing OAuth attempt");
+      if (!discovery) throw new Error("OAuth discovery must finish before saving the verifier");
       const result = createOAuthAttempt({
         id: state,
         organizationId: key.organizationId,
         sourceName: key.name,
-        sealedVerifier: seal(verifier),
+        sealedVerifier: seal({ verifier, discovery } satisfies McpOAuthAttemptSecrets),
         redirectUri,
         createdAt: new Date().toISOString(),
       });
@@ -110,10 +129,8 @@ export const createOAuthProvider = (
       savedAttempt = true;
     },
     codeVerifier: () => {
-      if (!attempt) throw new Error("OAuth attempt is required to exchange a code");
-      const result = unseal<string>(attempt.sealedVerifier);
-      if (result.error) throw new Error(result.error.message);
-      return result.data;
+      if (!secrets?.data) throw new Error("OAuth attempt is required to exchange a code");
+      return secrets.data.verifier;
     },
     invalidateCredentials: (scope) => {
       if (scope === "all" || scope === "client" || scope === "tokens") save(CLEARED_BY_SCOPE[scope]);

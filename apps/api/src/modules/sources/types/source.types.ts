@@ -1,12 +1,12 @@
+import type { StoredOAuthClientInformation, StoredOAuthTokens } from "@modelcontextprotocol/client";
 import type { OAuthClientInput, SourceConfig, SourceStatus, SourceView } from "@toolway/shared";
-import type { OAuthClientInformationMixed, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import type { GoogleOAuthState } from "@/modules/google/types/google.types";
 
 export interface OAuthState {
   /** Client information used to authorize with the provider. */
-  client?: OAuthClientInformationMixed;
+  client?: StoredOAuthClientInformation;
   /** Tokens issued by the provider for the source connection. */
-  tokens?: OAuthTokens;
+  tokens?: StoredOAuthTokens;
   /** Whether the source OAuth credentials were imported. */
   imported?: boolean;
   /** Google-specific authorization state for the source. */

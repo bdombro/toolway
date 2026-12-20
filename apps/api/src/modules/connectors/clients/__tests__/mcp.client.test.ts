@@ -1,10 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import {
-  type JSONRPCNotification,
-  type JSONRPCRequest,
-  LATEST_PROTOCOL_VERSION,
-} from "@modelcontextprotocol/sdk/types.js";
+import type { JSONRPCNotification, JSONRPCRequest } from "@modelcontextprotocol/client";
 import { env } from "@/config/env";
 import { connectMcpRemote, connectStdio } from "@/modules/connectors/clients/mcp.client";
 import type { Connection } from "@/modules/connectors/types/connector.types";
@@ -41,6 +37,7 @@ afterAll(async () => {
 
 describe("connectMcpRemote", () => {
   test("loads every page of tools and forwards configured headers", () => {
+    expect(connection.meta).toMatchObject({ protocolVersion: "2026-07-28", transport: "streamable-http" });
     expect(connection.tools.map((tool) => tool.name)).toEqual([
       "echo",
       "structured",
@@ -153,6 +150,9 @@ describe("connectMcpRemote", () => {
           if (!("id" in message)) return new Response(null, { status: 202 });
           const result = (value: unknown, headers?: ResponseInit["headers"]) =>
             Response.json({ jsonrpc: "2.0", id: message.id, result: value }, { headers });
+          if (message.method === "server/discover") {
+            return Response.json({ jsonrpc: "2.0", id: message.id, error: { code: -32601, message: "Method not found" } });
+          }
           if (message.method === "initialize") {
             initializationSessions.push(session);
             if (scenario === "failed renewal" && initializationSessions.length === 2) {
@@ -160,7 +160,7 @@ describe("connectMcpRemote", () => {
             }
             return result(
               {
-                protocolVersion: LATEST_PROTOCOL_VERSION,
+                protocolVersion: "2025-11-25",
                 capabilities: { tools: {} },
                 serverInfo: { name: "fixture", version: "1" },
               },
@@ -206,6 +206,7 @@ describe("connectMcpRemote", () => {
         });
         if (connected.error) throw new Error(connected.error.message);
         try {
+          expect(connected.data.meta?.protocolVersion).toBe("2025-11-25");
           const increment = callOf(connected.data, "increment");
           if (scenario === "concurrent expiry") {
             expect(await Promise.all([increment({}), increment({})])).toEqual([
@@ -243,15 +244,19 @@ describe("connectMcpRemote", () => {
 });
 
 describe("connectStdio", () => {
-  test("spawns a local server and calls its tools", async () => {
+  test.each(["2026-07-28", "2025-11-25"])("spawns a %s server and calls its tools", async (version) => {
     const connected = await connectStdio(
       { organizationId: "org-mcp-client", name: "local" },
-      { kind: "stdio", command: process.execPath, args: [fixture], env: { FIXTURE: "1" } },
+      { kind: "stdio", command: process.execPath, args: [fixture], env: { FIXTURE_PROTOCOL_VERSION: version } },
     );
     if (connected.error) throw new Error(connected.error.message);
-    expect(connected.data.tools.map((tool) => `${tool.source}.${tool.name}`)).toEqual(["local.shout"]);
-    expect(await callOf(connected.data, "shout")({ text: "hi" })).toEqual({ data: { shouted: "HI" }, error: null });
-    await connected.data.close();
+    try {
+      expect(connected.data.meta).toMatchObject({ protocolVersion: version, transport: "stdio" });
+      expect(connected.data.tools.map((tool) => `${tool.source}.${tool.name}`)).toEqual(["local.shout"]);
+      expect(await callOf(connected.data, "shout")({ text: "hi" })).toEqual({ data: { shouted: "HI" }, error: null });
+    } finally {
+      await connected.data.close();
+    }
   });
 
   test("fails with CONNECTION_FAILED when the command does not exist", async () => {
